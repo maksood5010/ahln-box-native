@@ -39,7 +39,7 @@ include CMakeFiles/rules.ninja
 #############################################
 # Logical path to working directory; prefix for absolute paths.
 
-cmake_ninja_workdir = /Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/x86/
+cmake_ninja_workdir = /Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/x86/
 # =============================================================================
 # Object build statements for SHARED_LIBRARY target serial_port
 
@@ -49,7 +49,7 @@ cmake_ninja_workdir = /Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g
 
 build cmake_object_order_depends_target_serial_port: phony || CMakeFiles/serial_port.dir
 
-build CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o: C_COMPILER__serial_port_Debug /Users/user/AndroidStudioProjects/Ahln/app/src/main/cpp/SerialPort.c || cmake_object_order_depends_target_serial_port
+build CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o: C_COMPILER__serial_port_Debug /Users/user/Desktop/ahln-box-native/app/src/main/cpp/SerialPort.c || cmake_object_order_depends_target_serial_port
   DEFINES = -Dserial_port_EXPORTS
   DEP_FILE = CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o.d
   FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -fno-limit-debug-info  -fPIC
@@ -84,7 +84,7 @@ build ../../../../build/intermediates/cxx/Debug/1e1g5472/obj/x86/libserial_port.
 # Utility command for edit_cache
 
 build CMakeFiles/edit_cache.util: CUSTOM_COMMAND
-  COMMAND = cd /Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/x86 && /Users/user/Library/Android/sdk/cmake/3.22.1/bin/ccmake -S/Users/user/AndroidStudioProjects/Ahln/app -B/Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/x86
+  COMMAND = cd /Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/x86 && /Users/user/Library/Android/sdk/cmake/3.22.1/bin/ccmake -S/Users/user/Desktop/ahln-box-native/app -B/Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/x86
   DESC = Running CMake cache editor...
   pool = console
   restat = 1
@@ -96,7 +96,7 @@ build edit_cache: phony CMakeFiles/edit_cache.util
 # Utility command for rebuild_cache
 
 build CMakeFiles/rebuild_cache.util: CUSTOM_COMMAND
-  COMMAND = cd /Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/x86 && /Users/user/Library/Android/sdk/cmake/3.22.1/bin/cmake --regenerate-during-build -S/Users/user/AndroidStudioProjects/Ahln/app -B/Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/x86
+  COMMAND = cd /Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/x86 && /Users/user/Library/Android/sdk/cmake/3.22.1/bin/cmake --regenerate-during-build -S/Users/user/Desktop/ahln-box-native/app -B/Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/x86
   DESC = Running CMake to regenerate build system...
   pool = console
   restat = 1
@@ -116,7 +116,7 @@ build serial_port: phony ../../../../build/intermediates/cxx/Debug/1e1g5472/obj/
 # =============================================================================
 
 #############################################
-# Folder: /Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/x86
+# Folder: /Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/x86
 
 build all: phony ../../../../build/intermediates/cxx/Debug/1e1g5472/obj/x86/libserial_port.so
 

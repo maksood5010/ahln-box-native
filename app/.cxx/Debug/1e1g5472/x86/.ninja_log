@@ -1,5 +1,0 @@
-# ninja log v5
-0	103	1751551046900433057	CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o	bb5d613eed97adc0
-104	205	1751551047002281182	../../../../build/intermediates/cxx/Debug/1e1g5472/obj/x86/libserial_port.so	f969e7fb5b49d46e
-2	141	1751606543767755195	CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o	bb5d613eed97adc0
-141	366	1751606543991575528	../../../../build/intermediates/cxx/Debug/1e1g5472/obj/x86/libserial_port.so	f969e7fb5b49d46e

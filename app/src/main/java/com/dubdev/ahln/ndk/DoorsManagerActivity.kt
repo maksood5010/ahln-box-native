@@ -199,6 +199,23 @@ class DoorsManagerActivity : AppCompatActivity() {
         onDoorUpdate = { it ->
             // Handle the updated door value
             Log.d("DoorsActivity", "Received new door value: $it")
+            when (door) {
+                "door1" -> {
+                    door1Only= true
+                    binding.ltDoor1.callOnClick()
+                }
+
+                "door2" -> {
+                    door2Only = true
+                    binding.ltDoor2.callOnClick()
+                }
+
+                "door3" -> {
+                    door3Only = true
+                    binding.ltDoor3.callOnClick()
+                }
+            }
+
         }
     }
 

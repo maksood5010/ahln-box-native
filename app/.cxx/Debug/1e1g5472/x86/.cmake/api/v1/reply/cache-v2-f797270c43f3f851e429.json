@@ -151,7 +151,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/x86"
+			"value" : "/Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/x86"
 		},
 		{
 			"name" : "CMAKE_CACHE_MAJOR_VERSION",
@@ -715,7 +715,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/Users/user/AndroidStudioProjects/Ahln/app"
+			"value" : "/Users/user/Desktop/ahln-box-native/app"
 		},
 		{
 			"name" : "CMAKE_INSTALL_PREFIX",
@@ -751,7 +751,7 @@
 				}
 			],
 			"type" : "UNINITIALIZED",
-			"value" : "/Users/user/AndroidStudioProjects/Ahln/app/build/intermediates/cxx/Debug/1e1g5472/obj/x86"
+			"value" : "/Users/user/Desktop/ahln-box-native/app/build/intermediates/cxx/Debug/1e1g5472/obj/x86"
 		},
 		{
 			"name" : "CMAKE_LINKER",
@@ -1023,7 +1023,7 @@
 				}
 			],
 			"type" : "UNINITIALIZED",
-			"value" : "/Users/user/AndroidStudioProjects/Ahln/app/build/intermediates/cxx/Debug/1e1g5472/obj/x86"
+			"value" : "/Users/user/Desktop/ahln-box-native/app/build/intermediates/cxx/Debug/1e1g5472/obj/x86"
 		},
 		{
 			"name" : "CMAKE_SHARED_LINKER_FLAGS",
@@ -1307,7 +1307,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/x86"
+			"value" : "/Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/x86"
 		},
 		{
 			"name" : "Project_IS_TOP_LEVEL",
@@ -1331,7 +1331,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/Users/user/AndroidStudioProjects/Ahln/app"
+			"value" : "/Users/user/Desktop/ahln-box-native/app"
 		},
 		{
 			"name" : "log-lib",

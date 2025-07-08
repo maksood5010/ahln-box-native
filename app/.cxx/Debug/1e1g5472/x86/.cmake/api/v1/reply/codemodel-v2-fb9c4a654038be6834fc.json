@@ -39,7 +39,7 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "serial_port::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-serial_port-Debug-6c55979fb1bc0048f7d6.json",
+					"jsonFile" : "target-serial_port-Debug-ff7b13c64e76fadc4b0c.json",
 					"name" : "serial_port",
 					"projectIndex" : 0
 				}
@@ -49,8 +49,8 @@
 	"kind" : "codemodel",
 	"paths" : 
 	{
-		"build" : "/Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/x86",
-		"source" : "/Users/user/AndroidStudioProjects/Ahln/app"
+		"build" : "/Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/x86",
+		"source" : "/Users/user/Desktop/ahln-box-native/app"
 	},
 	"version" : 
 	{
