@@ -239,6 +239,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             if (door != null) {
                 intent.putExtra("door", door)
             }
+
+
             doorLauncher.launch(intent)
         }
     }
