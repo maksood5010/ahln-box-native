@@ -1,4 +1,4 @@
-# Install script for directory: /Users/user/AndroidStudioProjects/Ahln/app
+# Install script for directory: /Users/user/Desktop/ahln-box-native/app
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -50,5 +50,5 @@ endif()
 
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
-file(WRITE "/Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/arm64-v8a/${CMAKE_INSTALL_MANIFEST}"
+file(WRITE "/Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/arm64-v8a/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")

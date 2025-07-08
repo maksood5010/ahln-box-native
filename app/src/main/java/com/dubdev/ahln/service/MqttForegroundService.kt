@@ -14,6 +14,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.dubdev.ahln.MainActivity
 import com.dubdev.ahln.R
+import com.dubdev.ahln.ndk.DoorsManagerActivity
 import com.dubdev.ahln.repo.MqttRepository
 import com.dubdev.ahln.utils.Constants
 import com.dubdev.ahln.utils.GlobalManager
@@ -228,6 +229,13 @@ class MqttForegroundService : Service() {
                         val topicStatus = "ahlanBox/ahlanBox_${boxId}/boxStatu"
                         publish(topicStatus,"{ true }")
                     }
+                    "ahlanOwner/${boxId}/doorAction" -> {
+                        val json = JSONObject(payload)
+                        val door= json.getString("door")
+                        Log.d(TAG, "messageArrived: door is $door")
+                        Log.d(TAG, "messageArrived: payload is $payload")
+                        openDoorsActivity(door)
+                    }
                 }
             }
 
@@ -288,4 +296,18 @@ class MqttForegroundService : Service() {
     }
 
 
+    fun openDoorsActivity(door: String?) {
+        Log.d(TAG, "openDoorsActivity: is calling the door is $door")
+        if (DoorsManagerActivity.isRunning) {
+            DoorsManagerActivity.updateDoor(door)
+        }else{
+            val intent = Intent(this, DoorsManagerActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            if (door != null) {
+                intent.putExtra("door", door)
+            }
+            startActivity(intent)
+        }
+    }
 }

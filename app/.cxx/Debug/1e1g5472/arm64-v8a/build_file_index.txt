@@ -1,1 +1,1 @@
-/Users/user/AndroidStudioProjects/Ahln/app/CMakeLists.txt
+/Users/user/Desktop/ahln-box-native/app/CMakeLists.txt

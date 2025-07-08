@@ -42,7 +42,7 @@ rule CUSTOM_COMMAND
 # Rule for re-running cmake.
 
 rule RERUN_CMAKE
-  command = /Users/user/Library/Android/sdk/cmake/3.22.1/bin/cmake --regenerate-during-build -S/Users/user/AndroidStudioProjects/Ahln/app -B/Users/user/AndroidStudioProjects/Ahln/app/.cxx/Debug/1e1g5472/x86_64
+  command = /Users/user/Library/Android/sdk/cmake/3.22.1/bin/cmake --regenerate-during-build -S/Users/user/Desktop/ahln-box-native/app -B/Users/user/Desktop/ahln-box-native/app/.cxx/Debug/1e1g5472/x86_64
   description = Re-running CMake...
   generator = 1
 

@@ -1,12 +1,15 @@
 package com.dubdev.ahln
 
+import android.Manifest.permission
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
@@ -23,8 +26,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
-import com.dubdev.ahln.android_serialport_api.SerialPortFinder
 import com.dubdev.ahln.databinding.ActivityMainBinding
 import com.dubdev.ahln.databinding.CustomSnackbarBinding
 import com.dubdev.ahln.fragments.HomeFragment
@@ -47,7 +48,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
@@ -57,9 +57,43 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     val TAG = this.javaClass.simpleName
     var foregroundService: MqttForegroundService? = null
+
+
     private val binding: ActivityMainBinding by lazy {
         ActivityMainBinding.inflate(layoutInflater)
     }
+/*
+    private fun requestPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            requestPermissions(
+                arrayOf<String>(
+                    permission.RECORD_AUDIO, permission.CAMERA, permission.WRITE_EXTERNAL_STORAGE
+                ), 200
+            )
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 200) {
+            if (grantResults.size > 0) {
+                val writeStorage = grantResults[0] == PackageManager.PERMISSION_GRANTED
+                if (grantResults.size > 1) {
+                    val cameraAccepted = grantResults[1] == PackageManager.PERMISSION_GRANTED
+                    if (writeStorage && cameraAccepted) {
+                        initStreamCamera()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun initStreamCamera() {
+
+    }*/
 
     var isServiceBound: Boolean = false
     private val serviceConnection: ServiceConnection = object : ServiceConnection {
@@ -141,7 +175,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             showCustomSnackbar("$it", false)
         }
         viewModel.mqttMessages.observe(this) { pair ->
-            Log.d("MainActivity", "Received MQTT topic: ${pair.first} Mqtt Message: ${pair.second}")
+//            Log.d("MainActivity", "Received MQTT topic: ${pair.first} Mqtt Message: ${pair.second}")
             onMessageArrived(pair.first, pair.second)
         }
 
@@ -149,16 +183,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     private fun onMessageArrived(topic: String, message: String) {
         Log.d(TAG, "onMessageArrived: $topic $message")
-        Toast.info(this, topic, message)
-        val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: return
-        Log.d(TAG, "messageArrived: ahlanBox/ahlanBox_${boxId}/boxStatu ")
-        when (topic) {
-            "ahlanOwner/${boxId}/doorAction" -> {
-                val json = JSONObject(message)
-                val door= json.getString("door")
-                openDoorsActivity(door)
-            }
-        }
+//        Toast.info(this, topic, message)
+
     }
 
     fun showCustomSnackbar(message: String, success: Boolean = false) {

@@ -1,7 +1,3 @@
 # ninja log v5
-0	164	1751550810798048791	CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o	a4e5983afe387266
-164	248	1751550810882126898	../../../../build/intermediates/cxx/Debug/1e1g5472/obj/arm64-v8a/libserial_port.so	a1eb742db9175716
-1	446	1751551238031287774	CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o	a4e5983afe387266
-446	724	1751551238311841177	../../../../build/intermediates/cxx/Debug/1e1g5472/obj/arm64-v8a/libserial_port.so	a1eb742db9175716
-15	680	1751606542485099901	CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o	a4e5983afe387266
-680	1173	1751606542980293450	../../../../build/intermediates/cxx/Debug/1e1g5472/obj/arm64-v8a/libserial_port.so	a1eb742db9175716
+0	204	1751970339313991840	CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o	f1c37b0909ee0604
+204	314	1751970339422763290	../../../../build/intermediates/cxx/Debug/1e1g5472/obj/arm64-v8a/libserial_port.so	a1eb742db9175716

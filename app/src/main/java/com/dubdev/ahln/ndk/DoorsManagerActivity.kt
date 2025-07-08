@@ -35,9 +35,10 @@ class DoorsManagerActivity : AppCompatActivity() {
     val binding: ActivityDoorsManagerBinding by lazy {
         ActivityDoorsManagerBinding.inflate(layoutInflater)
     }
-    var door1Only = false
-    var door2Only = false
-    var door3Only = false
+    var door1Command = "fb01010032fefeffcdbf"
+    var door2Command = "fb01020032fefdffcdbf"
+    var door3Command = "fb01030032fefcffcdbf"
+    var openedFromPin = false
     private val handler = Handler(Looper.getMainLooper())
     private val sendHexRunnable: Runnable = object : Runnable {
         override fun run() {
@@ -65,24 +66,24 @@ class DoorsManagerActivity : AppCompatActivity() {
         Log.d("ScreenHeight", "Screen height in dp: $screenHeight")
 
         binding.ltDoor1.setOnClickListener {
-            if (door1Only){
-                com?.sendHex("fb01010032fefeffcdbf")
+            if (openedFromPin){
+                com?.sendHex(door1Command)
                 viewModel.unlockDoor1()
             }
         }
 
         binding.ltDoor2.setOnClickListener {
-            if (door2Only){
+            if (openedFromPin){
                 viewModel.unlockDoor2()
-                com?.sendHex("fb01020032fefdffcdbf")
+                com?.sendHex(door2Command)
             }
         }
 
         binding.ltDoor3.setOnClickListener {
-            if (door3Only){
+            if (openedFromPin){
                 viewModel.unlockDoor3()
                 //fb01030032fefcffcdbf
-                com?.sendHex("fb01030032fefcffcdbf")
+                com?.sendHex(door3Command)
             }
         }
 
@@ -131,6 +132,7 @@ class DoorsManagerActivity : AppCompatActivity() {
                 }
                 launch {
                     viewModel.door2State.collect { state ->
+                        Log.d("TAG", "onCreate: door2State is: $state lastDoor2State:$lastDoor2State")
                         if (state != lastDoor2State) {
                             lastDoor2State = state
                             doorStateChanged(state, binding.ltDoor2, binding.btnDoor2)
@@ -178,41 +180,48 @@ class DoorsManagerActivity : AppCompatActivity() {
         }
         val door = intent.getStringExtra("door")
         if (door != null) {
+            openedFromPin=false
             Log.d("TAG", "onCreate: OnActivityResult the door is: $door")
             when (door) {
                 "door1" -> {
-                    door1Only= true
-                    binding.ltDoor1.callOnClick()
+                    com?.sendHex(door1Command)
+                    viewModel.unlockDoor1()
                 }
 
                 "door2" -> {
-                    door2Only = true
-                    binding.ltDoor2.callOnClick()
+                    com?.sendHex(door2Command)
+                    viewModel.unlockDoor2()
                 }
 
                 "door3" -> {
-                    door3Only = true
-                    binding.ltDoor3.callOnClick()
+                    com?.sendHex(door3Command)
+                    viewModel.unlockDoor3()
                 }
             }
+        }else {
+            openedFromPin=true
         }
         onDoorUpdate = { it ->
+            openedFromPin=false
             // Handle the updated door value
             Log.d("DoorsActivity", "Received new door value: $it")
-            when (door) {
+            when (it) {
                 "door1" -> {
-                    door1Only= true
-                    binding.ltDoor1.callOnClick()
+                    Log.d("DoorsActivity", "Received new door value: door1")
+                    com?.sendHex(door1Command)
+                    viewModel.unlockDoor1()
                 }
 
                 "door2" -> {
-                    door2Only = true
-                    binding.ltDoor2.callOnClick()
+                    Log.d("DoorsActivity", "Received new door value: door2")
+                    com?.sendHex(door2Command)
+                    viewModel.unlockDoor2()
                 }
 
                 "door3" -> {
-                    door3Only = true
-                    binding.ltDoor3.callOnClick()
+                    Log.d("DoorsActivity", "Received new door value: door3")
+                    com?.sendHex(door3Command)
+                    viewModel.unlockDoor3()
                 }
             }
 
@@ -328,7 +337,7 @@ class DoorsManagerActivity : AppCompatActivity() {
         var onDoorUpdate: ((String) -> Unit)? = null
 
         fun updateDoor(door: String?) {
-            Log.d("DoorsManagerActivity", "updateDoor: activity already running")
+            Log.d("DoorsManagerActivity", "updateDoor: activity already running the door is $door")
             door?.let { onDoorUpdate?.invoke(it) }
         }
     }
