@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:focusable="true"
+    android:clickable="true"
+    android:orientation="vertical"
+    tools:context=".fragments.HomeFragment">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="100dp"
+        android:background="@color/background_lite"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="86dp"
+            android:layout_height="86dp"
+            android:layout_gravity="center_vertical"
+            android:layout_margin="8dp"
+            android:padding="18dp"
+            android:src="@drawable/notification" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/welcome_to_ahln_box"
+            android:textSize="30sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:layout_width="86dp"
+            android:layout_height="86dp"
+            android:layout_gravity="center_vertical"
+            android:layout_margin="8dp"
+            android:padding="18dp"
+            android:src="@drawable/settings" />
+    </LinearLayout>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="16dp">
+
+        <!-- Logo on the left -->
+        <ImageView
+            android:id="@+id/logoImage"
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="32dp"
+            android:contentDescription="Logo"
+            android:src="@drawable/logo_small"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/btnTracking"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Button 1 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTracking"
+            android:layout_width="0dp"
+            android:layout_height="130dp"
+            android:text="Tracking Number"
+            android:textSize="20sp"
+            app:cornerRadius="12dp"
+            app:layout_constraintBottom_toTopOf="@+id/btnOtp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="0.5"
+            app:layout_constraintStart_toEndOf="@id/logoImage"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Button 2 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnOtp"
+            android:layout_width="0dp"
+            android:layout_height="130dp"
+            android:layout_marginTop="12dp"
+            android:text="Enter OTP"
+            android:textSize="20sp"
+            app:cornerRadius="12dp"
+            app:layout_constraintBottom_toTopOf="@+id/btnPin"
+            app:layout_constraintEnd_toEndOf="@id/btnTracking"
+            app:layout_constraintHorizontal_bias="0.5"
+            app:layout_constraintStart_toStartOf="@id/btnTracking"
+            app:layout_constraintTop_toBottomOf="@+id/btnTracking" />
+
+        <!-- Button 3 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPin"
+            android:layout_width="0dp"
+            android:layout_height="130dp"
+            android:layout_marginTop="12dp"
+            android:text="Enter Pin"
+            android:textSize="20sp"
+            app:cornerRadius="12dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="@id/btnOtp"
+            app:layout_constraintHorizontal_bias="0.5"
+            app:layout_constraintStart_toStartOf="@id/btnOtp"
+            app:layout_constraintTop_toBottomOf="@+id/btnOtp" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+
+</LinearLayout>

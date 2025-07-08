@@ -1,0 +1,56 @@
+package com.dubdev.ahln.fragments
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import com.dubdev.ahln.BuildConfig
+import com.dubdev.ahln.MainActivity
+import com.dubdev.ahln.databinding.FragmentHomeBinding
+import com.dubdev.ahln.viewmodels.MainViewModel
+
+
+class HomeFragment : Fragment() {
+
+    private val viewModel: MainViewModel by activityViewModels()
+    val binding: FragmentHomeBinding by lazy {
+        FragmentHomeBinding.inflate(layoutInflater)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View? {
+        // Inflate the layout for this fragment
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        binding.tvVersion?.text = "version: ${BuildConfig.VERSION_NAME}"
+// Launch the camera
+        binding.btnTracking.setOnClickListener {
+            (requireActivity() as MainActivity).replaceFragment(TrackingNumberFragment(),true)
+        }
+        binding.btnOtp.setOnClickListener {
+            (requireActivity() as MainActivity).replaceFragment(OtpFragment(),true)
+
+        }
+        binding.btnPin.setOnClickListener {
+            (requireActivity() as MainActivity).replaceFragment(PinFragment(),true)
+
+        }
+
+    }
+
+    companion object {
+
+    }
+}

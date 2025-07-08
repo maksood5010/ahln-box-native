@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="AppTheme.Ahln" parent="Theme.MaterialComponents.DayNight.NoActionBar.Bridge">
+
+        <!-- Primary brand color. -->
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorPrimaryVariant">@color/primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <!-- Secondary brand color. -->
+        <item name="colorSecondary">@color/primary</item>
+        <item name="colorSecondaryVariant">@color/primaryDark</item>
+        <item name="colorOnSecondary">@color/black</item>
+        <!-- Status bar color. -->
+        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <item name="android:textColor">@color/primary</item>
+        <!-- Customize your theme here. -->
+        <!--        <item name="android:background">#EEF0F0</item>-->
+        <item name="snackbarStyle">@style/CustomSnackBar</item>
+    </style>
+
+    <style name="PinButtonStyle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_columnWeight">1</item>
+        <item name="android:layout_gravity">fill</item>
+        <item name="android:layout_height">wrap_content</item>
+<!--        <item name="android:layout_margin">2dp</item>-->
+        <item name="android:paddingVertical">24dp</item>
+        <item name="android:textSize">24sp</item>
+        <item name="backgroundTint">@color/white</item>
+        <item name="cornerRadius">36dp</item>
+        <item name="rippleColor">@color/background_lite</item>
+        <item name="android:textColor">@android:color/black</item>
+    </style>
+
+    <style name="PinBoxStyle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">72dp</item>
+        <item name="android:layout_margin">8dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/rounded_textview</item>
+        <item name="android:textSize">32sp</item>
+        <item name="android:textColor">@android:color/black</item>
+    </style>
+
+    <style name="CustomSnackBar" parent="Widget.MaterialComponents.Snackbar">
+        <item name="android:layout_margin">0dp</item>
+    </style>
+
+    <style name="Widget.Design.Snackbar" parent="android:Widget">
+        <item name="maxActionInlineWidth">500dp</item>
+    </style>
+
+</resources>

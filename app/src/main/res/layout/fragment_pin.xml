@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:focusable="true"
+    android:clickable="true"
+    android:orientation="vertical"
+    tools:context=".fragments.OtpFragment">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:background="@color/background_lite"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/ivBack"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_gravity="center_vertical"
+            android:layout_margin="8dp"
+            android:padding="8dp"
+            android:src="@drawable/ic_back" />
+    </LinearLayout>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/pin_screen"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_horizontal"
+        android:padding="24dp">
+
+
+        <ImageView
+            android:id="@+id/logoImage"
+            android:layout_width="wrap_content"
+            android:layout_height="130dp"
+            android:adjustViewBounds="true"
+            android:gravity="center"
+            android:src="@drawable/logo"
+            app:layout_constraintBottom_toTopOf="@+id/textView"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="0.5"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_chainStyle="spread_inside" />
+
+        <TextView
+            android:id="@+id/textView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Enter PIN Code"
+            android:textColor="@color/black"
+            android:textSize="40sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toTopOf="@+id/llPinBoxes"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/logoImage" />
+
+        <!-- PIN Display -->
+        <LinearLayout
+            android:id="@+id/llPinBoxes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="32dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toTopOf="@+id/pinKeypad"
+            app:layout_constraintTop_toBottomOf="@+id/textView"
+            tools:layout_editor_absoluteX="56dp">
+
+            <TextView
+                android:id="@+id/pinBox1"
+                style="@style/PinBoxStyle"
+                android:layout_weight="1"
+                tools:text="1" />
+
+            <TextView
+                android:id="@+id/pinBox2"
+                style="@style/PinBoxStyle"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/pinBox3"
+                style="@style/PinBoxStyle"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/pinBox4"
+                style="@style/PinBoxStyle"
+                android:layout_weight="1" />
+
+        </LinearLayout>
+
+        <!-- PIN Keypad -->
+        <GridLayout
+            android:id="@+id/pinKeypad"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:alignmentMode="alignMargins"
+            android:columnCount="3"
+            android:rowCount="4"
+            android:useDefaultMargins="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/llPinBoxes">
+
+            <!-- Row 1 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn1"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn2"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="2" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn3"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="3" />
+
+            <!-- Row 2 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn4"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="4" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn5"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="5" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn6"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="6" />
+
+            <!-- Row 3 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn7"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="7" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn8"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="8" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn9"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="9" />
+
+            <!-- Row 4 -->
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn0"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="0" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBackspace"
+                style="@style/PinButtonStyle"
+                android:layout_width="0dp"
+
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill"
+                android:text="⌫" />
+        </GridLayout>
+
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+
+</LinearLayout>
