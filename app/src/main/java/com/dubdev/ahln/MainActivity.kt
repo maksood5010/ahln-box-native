@@ -244,6 +244,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             doorLauncher.launch(intent)
         }
     }
+
+
     fun replaceFragment(fragment: Fragment, back: Boolean = true) {
         hideKeyboard()
         val transaction = supportFragmentManager.beginTransaction()
