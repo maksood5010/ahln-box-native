@@ -24,7 +24,7 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/constraintlayout"
-        android:layout_width="300dp"
+        android:layout_width="350dp"
         android:layout_height="wrap_content"
         android:padding="24dp"
         android:layout_gravity="center"
@@ -44,8 +44,8 @@
 
         <com.airbnb.lottie.LottieAnimationView
             android:id="@+id/ltDoor1"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
             app:lottie_fileName="lottie.json"
             app:layout_constraintBottom_toBottomOf="@id/btnDoor1"
             app:layout_constraintEnd_toEndOf="@id/btnDoor1"
@@ -64,8 +64,8 @@
 
         <com.airbnb.lottie.LottieAnimationView
             android:id="@+id/ltDoor2"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
             app:lottie_fileName="lottie.json"
             app:layout_constraintBottom_toBottomOf="@id/btnDoor2"
             app:layout_constraintEnd_toEndOf="@id/btnDoor2"
@@ -84,8 +84,8 @@
 
         <com.airbnb.lottie.LottieAnimationView
             android:id="@+id/ltDoor3"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
             app:lottie_fileName="lottie.json"
             app:layout_constraintBottom_toBottomOf="@id/btnDoor3"
             app:layout_constraintEnd_toEndOf="@id/btnDoor3"

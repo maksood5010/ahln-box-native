@@ -20,6 +20,7 @@ import com.dubdev.ahln.utils.Constants
 import com.dubdev.ahln.utils.GlobalManager
 import com.dubdev.ahln.utils.Keys
 import com.dubdev.ahln.utils.PreferencesManager
+import com.dubdev.ahln.utils.Topics
 import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.IMqttToken
@@ -41,6 +42,11 @@ class MqttForegroundService : Service() {
 
     private var dataUpdateListener: DataUpdateListener? = null
 
+    companion object {
+        var instance: MqttForegroundService? = null
+            private set
+    }
+
     fun setDataUpdateListener(listener: DataUpdateListener?) {
         dataUpdateListener = listener
     }
@@ -56,6 +62,7 @@ class MqttForegroundService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -106,7 +113,6 @@ class MqttForegroundService : Service() {
 //        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
 //        val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 //        val now = Date()
-//        val boxId = PreferencesManager.get<String>(Keys.BOX_ID)
 //        val json = JSONObject().apply {
 //            put("date", dateFormat.format(now))
 //            put("time", timeFormat.format(now))
@@ -208,8 +214,7 @@ class MqttForegroundService : Service() {
         mqttClient?.connect(username, pwd, object : IMqttActionListener {
             override fun onSuccess(asyncActionToken: IMqttToken?) {
                 Log.d(this.javaClass.name, "Connection success : Connected to AWS IoT")
-                val boxId = PreferencesManager.get<String>(Keys.BOX_ID)
-                val mqttTopic = "ahlanOwner/$boxId"
+                val mqttTopic = Topics.mainTopic
                 subscribe("$mqttTopic/#")
             }
 
@@ -222,19 +227,18 @@ class MqttForegroundService : Service() {
                 Log.d(this.javaClass.name, msg)
                 val payload = message?.toString() ?: return
                 MqttRepository.postMessage(Pair(topic ?: "", payload))
-                val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: return
-                Log.d(TAG, "messageArrived: ahlanBox/ahlanBox_${boxId}/boxStatu ")
+                Log.d(TAG, "messageArrived: ${Topics.boxStatu} ")
                 when (topic) {
-                    "ahlanOwner/${boxId}/boxStatus" -> {
-                        val topicStatus = "ahlanBox/ahlanBox_${boxId}/boxStatu"
-                        publish(topicStatus,"{ true }")
+                    Topics.ownerBoxStatus -> {
+                        publish(Topics.boxStatu,"{ true }")
                     }
-                    "ahlanOwner/${boxId}/doorAction" -> {
+                    Topics.ownerDoorAction-> {
                         val json = JSONObject(payload)
                         val door= json.getString("door")
                         Log.d(TAG, "messageArrived: door is $door")
                         Log.d(TAG, "messageArrived: payload is $payload")
                         openDoorsActivity(door)
+                        publish(Topics.doorLocaked,payload)
                     }
                 }
             }

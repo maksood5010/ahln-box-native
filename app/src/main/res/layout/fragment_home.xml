@@ -49,11 +49,13 @@
         android:orientation="vertical">
 
 
-        <ImageView
+        <androidx.constraintlayout.utils.widget.ImageFilterView
             android:id="@+id/logoImage"
             android:layout_width="wrap_content"
             android:layout_height="180dp"
-            android:layout_marginTop="24dp"
+            android:layout_margin="24dp"
+            android:scaleY="0.9"
+            android:adjustViewBounds="true"
             android:layout_gravity="center_horizontal"
             android:gravity="center_horizontal"
             android:src="@drawable/logo_small" />

@@ -19,6 +19,7 @@ class DoorsViewModel:ViewModel() {
     val door1State = GlobalManager.door1State
     val door2State = GlobalManager.door2State
     val door3State = GlobalManager.door3State
+    val allDoorState = GlobalManager.allDoorState
 
     fun unlockDoor1() {
         door1State.value =DoorState.Unlocked
@@ -90,6 +91,7 @@ class DoorsViewModel:ViewModel() {
                 lockIfOpened(door1State)
                 lockIfOpened(door2State)
                 lockIfOpened(door3State)
+                allDoorState.value = "FF"
             }
             0xFE -> { // Door 1 Opened
                 door1Job?.cancel()
@@ -97,6 +99,7 @@ class DoorsViewModel:ViewModel() {
                 Log.d("DoorStatus", "Only Door 1 is opened")
                 lockIfOpened(door2State)
                 lockIfOpened(door3State)
+                allDoorState.value = "FE"
             }
 
             0xFB -> { // Door 2 Opened
@@ -105,6 +108,7 @@ class DoorsViewModel:ViewModel() {
                 Log.d("DoorStatus", "Only Door 2 is opened")
                 lockIfOpened(door1State)
                 lockIfOpened(door3State)
+                allDoorState.value = "FB"
             }
 
             0xEF -> { // Door 3 Opened
@@ -113,6 +117,7 @@ class DoorsViewModel:ViewModel() {
                 Log.d("DoorStatus", "Only Door 3 is opened")
                 lockIfOpened(door1State)
                 lockIfOpened(door2State)
+                allDoorState.value = "EF"
             }
 
             0xFA -> {
@@ -122,7 +127,7 @@ class DoorsViewModel:ViewModel() {
                 door2State.value = DoorState.Opened
                 Log.d("DoorStatus", "Only Door 1 and 2 are opened")
                 lockIfOpened(door3State)
-
+                allDoorState.value = "FA"
             }
 
             0xEE -> {
@@ -131,7 +136,7 @@ class DoorsViewModel:ViewModel() {
                 door3State.value = DoorState.Opened
                 Log.d("DoorStatus", "Only Door 1 and 3 are opened")
                 lockIfOpened(door2State)
-
+                allDoorState.value = "EE"
             }
 
             0xEB -> {
@@ -140,7 +145,7 @@ class DoorsViewModel:ViewModel() {
                 door3State.value = DoorState.Opened
                 Log.d("DoorStatus", "Only Door 2 and 3 are opened")
                 lockIfOpened(door1State)
-
+                allDoorState.value = "EB"
             }
 
             0xEA -> {
@@ -149,7 +154,7 @@ class DoorsViewModel:ViewModel() {
                 door2State.value = DoorState.Opened
                 door3State.value = DoorState.Opened
                 Log.d("DoorStatus", "Only Door 1 and 2 and 3 are opened")
-
+                allDoorState.value = "EA"
             }
         }
     }

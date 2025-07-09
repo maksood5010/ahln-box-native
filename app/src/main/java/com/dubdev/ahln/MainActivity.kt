@@ -11,7 +11,9 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
@@ -38,6 +40,7 @@ import com.dubdev.ahln.service.MqttForegroundService
 import com.dubdev.ahln.utils.Constants
 import com.dubdev.ahln.utils.GlobalManager.mqttClient
 import com.dubdev.ahln.utils.Keys
+import com.dubdev.ahln.utils.KioskUtil
 import com.dubdev.ahln.utils.MQTTClient
 import com.dubdev.ahln.utils.PreferencesManager
 import com.dubdev.ahln.utils.Toast
@@ -134,7 +137,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 //            insets
 //        }
 
-//        KioskUtil.startKioskMode(this@MainActivity)
+        KioskUtil.startKioskMode(this@MainActivity)
 
         val boxID = PreferencesManager.get<String>(Keys.BOX_ID)
 //        val boxID:String? = null
@@ -291,32 +294,58 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     override fun isConnected(isConnected: Boolean?) {
 //        Log.i(TAG, "onDataUpdated: Checking Mqtt is isConnected : $isConnected")
     }
-
     private val barcodeBuffer = StringBuilder()
-    private var lastEventTime = 0L
-    private val scanTimeout = 500L // ms
+    private var lastInputTime = 0L
+    private val debounceDelay = 300L // milliseconds
+    private var debounceHandler: Handler? = null
+    private var debounceRunnable: Runnable = Runnable {
+        val barcode = barcodeBuffer.toString()
+        barcodeBuffer.clear()
+        val serverStatus = getServerStatus() // Replace with your logic
+        handleScannedBarcode(barcode, serverStatus)
+    }
+
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && event.unicodeChar != 0) {
-            val now = System.currentTimeMillis()
-            if (now - lastEventTime > scanTimeout) {
-                barcodeBuffer.clear()
-            }
-            lastEventTime = now
-
-            val char = event.unicodeChar.toChar()
-            if (char == '\n' || event.keyCode == KeyEvent.KEYCODE_ENTER) {
-                handleScannedBarcode(barcodeBuffer.toString())
-                barcodeBuffer.clear()
-                return true
-            } else {
+        if (event.action == KeyEvent.ACTION_UP) {
+            val char = keyCodeToChar(event.keyCode)
+            if (char != null && char != '\n') {
                 barcodeBuffer.append(char)
+
+                debounceHandler?.removeCallbacks(debounceRunnable)
+                debounceHandler = Handler(Looper.getMainLooper())
+                debounceHandler?.postDelayed(debounceRunnable, debounceDelay)
+                return true
+            } else if (char == '\n') {
+                debounceHandler?.removeCallbacks(debounceRunnable)
+                val barcode = barcodeBuffer.toString()
+                barcodeBuffer.clear()
+                val serverStatus = getServerStatus()
+                handleScannedBarcode(barcode, serverStatus)
+                return true
             }
         }
         return super.dispatchKeyEvent(event)
     }
 
-    private fun handleScannedBarcode(barcode: String) {
+    // Example server status check (you can adapt this)
+    private fun getServerStatus(): Boolean {
+        // Example: read from ViewModel, preferences, etc.
+        return true
+    }
+    private fun keyCodeToChar(keyCode: Int): Char? {
+        return when {
+            keyCode in 7..16 -> (keyCode + 41).toChar() // 0-9
+            keyCode in 29..54 -> (keyCode + 68).toChar() // A-Z
+            keyCode in 55..60 -> { // Special characters
+                val specialChars = listOf(';', '=', ',', '-', '.', '*')
+                specialChars.getOrNull(keyCode - 55)
+            }
+            keyCode == KeyEvent.KEYCODE_ENTER -> '\n'
+            else -> null
+        }
+    }
+    private fun handleScannedBarcode(barcode: String,serverStatus: Boolean) {
         Log.d("Scanner", "Scanned: $barcode")
         val boxID = PreferencesManager.get<String>(Keys.BOX_ID) ?: return
         viewModel.checkTrackingNumber(TrackingNumberRequest(barcode.replace(",", ""), boxID))

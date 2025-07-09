@@ -11,6 +11,7 @@ object GlobalManager {
     val door1State = MutableStateFlow(DoorState.Locked)
     val door2State = MutableStateFlow(DoorState.Locked)
     val door3State = MutableStateFlow(DoorState.Locked)
+    val allDoorState = MutableStateFlow("FF")
 
 
     var door1Job: Job? = null

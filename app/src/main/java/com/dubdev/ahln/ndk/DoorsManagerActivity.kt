@@ -18,7 +18,9 @@ import com.airbnb.lottie.LottieAnimationView
 import com.dubdev.ahln.R
 import com.dubdev.ahln.databinding.ActivityDoorsManagerBinding
 import com.dubdev.ahln.models.DoorState
+import com.dubdev.ahln.service.MqttForegroundService
 import com.dubdev.ahln.utils.GlobalManager
+import com.dubdev.ahln.utils.Topics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 
 class DoorsManagerActivity : AppCompatActivity() {
@@ -53,7 +56,7 @@ class DoorsManagerActivity : AppCompatActivity() {
 
 
         com = SerialControl().apply {
-            setPort("/dev/ttyS3")
+            setPort("/dev/ttyS2")
             setBaudRate("115200")
         }
         openComPort(com!!)
@@ -65,25 +68,43 @@ class DoorsManagerActivity : AppCompatActivity() {
         Log.d("ScreenWidth", "Screen width in dp: $screenWidth")
         Log.d("ScreenHeight", "Screen height in dp: $screenHeight")
 
-        binding.ltDoor1.setOnClickListener {
-            if (openedFromPin){
+        binding.btnDoor1.setOnClickListener {
+            if (openedFromPin) {
                 com?.sendHex(door1Command)
                 viewModel.unlockDoor1()
+                val json = JSONObject().apply {
+                    put("door", "door1")
+                    put("hex", door1Command)
+                    put("statu", "door1 is unlocked")
+                }.toString()
+                MqttForegroundService.instance?.publish(Topics.doorAction, json)
             }
         }
 
-        binding.ltDoor2.setOnClickListener {
-            if (openedFromPin){
+        binding.btnDoor2.setOnClickListener {
+            if (openedFromPin) {
                 viewModel.unlockDoor2()
                 com?.sendHex(door2Command)
+                val json = JSONObject().apply {
+                    put("door", "door2")
+                    put("hex", door2Command)
+                    put("statu", "door2 is unlocked")
+                }.toString()
+                MqttForegroundService.instance?.publish(Topics.doorAction, json)
+
             }
         }
 
-        binding.ltDoor3.setOnClickListener {
-            if (openedFromPin){
+        binding.btnDoor3.setOnClickListener {
+            if (openedFromPin) {
                 viewModel.unlockDoor3()
-                //fb01030032fefcffcdbf
                 com?.sendHex(door3Command)
+                val json = JSONObject().apply {
+                    put("door", "door3")
+                    put("hex", door3Command)
+                    put("statu", "door3 is unlocked")
+                }.toString()
+                MqttForegroundService.instance?.publish(Topics.doorAction, json)
             }
         }
 
@@ -112,8 +133,22 @@ class DoorsManagerActivity : AppCompatActivity() {
             var lastDoor1State: DoorState = DoorState.Locked
             var lastDoor2State: DoorState = DoorState.Locked
             var lastDoor3State: DoorState = DoorState.Locked
+            var lastAllDoorState: String = "FF"
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // Launch multiple coroutines inside repeatOnLifecycle
+                launch {
+                    viewModel.allDoorState.collect { state ->
+                        if (lastAllDoorState != state) {
+                            Log.d(
+                                "TAG",
+                                "onCreate: allDoorState is: $state lastAllDoorState:$lastAllDoorState"
+                            )
+                            lastAllDoorState = state
+                            MqttForegroundService.instance?.publish(Topics.doorAction, state)
+                            MqttForegroundService.instance?.publish(Topics.doorLocaked, state)
+                        }
+                    }
+                }
                 launch {
                     viewModel.door1State.collect { state ->
                         Log.d(
@@ -132,7 +167,10 @@ class DoorsManagerActivity : AppCompatActivity() {
                 }
                 launch {
                     viewModel.door2State.collect { state ->
-                        Log.d("TAG", "onCreate: door2State is: $state lastDoor2State:$lastDoor2State")
+                        Log.d(
+                            "TAG",
+                            "onCreate: door2State is: $state lastDoor2State:$lastDoor2State"
+                        )
                         if (state != lastDoor2State) {
                             lastDoor2State = state
                             doorStateChanged(state, binding.ltDoor2, binding.btnDoor2)
@@ -167,20 +205,20 @@ class DoorsManagerActivity : AppCompatActivity() {
             ) { state1, state2, state3 ->
                 state1 == DoorState.Locked && state2 == DoorState.Locked && state3 == DoorState.Locked
             }.distinctUntilChanged().collectLatest { allLocked ->
-                    if (allLocked) {
-                        delay(3*60000) // 3 minute
-                        val stillLocked =
-                            GlobalManager.door1State.value == DoorState.Locked && GlobalManager.door2State.value == DoorState.Locked && GlobalManager.door3State.value == DoorState.Locked
-                        if (stillLocked) {
-                            setResult(Activity.RESULT_OK)
-                            finish() // close activity
-                        }
+                if (allLocked) {
+                    delay(2 * 60000) // 2 minute
+                    val stillLocked =
+                        GlobalManager.door1State.value == DoorState.Locked && GlobalManager.door2State.value == DoorState.Locked && GlobalManager.door3State.value == DoorState.Locked
+                    if (stillLocked) {
+                        setResult(Activity.RESULT_OK)
+                        finish() // close activity
                     }
                 }
+            }
         }
         val door = intent.getStringExtra("door")
         if (door != null) {
-            openedFromPin=false
+            openedFromPin = false
             Log.d("TAG", "onCreate: OnActivityResult the door is: $door")
             when (door) {
                 "door1" -> {
@@ -198,11 +236,11 @@ class DoorsManagerActivity : AppCompatActivity() {
                     viewModel.unlockDoor3()
                 }
             }
-        }else {
-            openedFromPin=true
+        } else {
+            openedFromPin = true
         }
         onDoorUpdate = { it ->
-            openedFromPin=false
+            openedFromPin = false
             // Handle the updated door value
             Log.d("DoorsActivity", "Received new door value: $it")
             when (it) {
@@ -246,17 +284,7 @@ class DoorsManagerActivity : AppCompatActivity() {
                 ltDoor.playAnimations(DoorState.Opened)
             }
         }
-    }/*
-    * 5383
-    * 7124
-    * 8255
-    * 6644
-    * 9189
-    * 6644
-    * 9189
-    * 3694
-    * 8875
-    * */
+    }
 
     override fun onDestroy() {
         super.onDestroy()
@@ -323,6 +351,7 @@ class DoorsManagerActivity : AppCompatActivity() {
             }
         }
     }
+
     override fun onStart() {
         super.onStart()
         isRunning = true
@@ -332,6 +361,7 @@ class DoorsManagerActivity : AppCompatActivity() {
         super.onStop()
         isRunning = false
     }
+
     companion object {
         var isRunning = false
         var onDoorUpdate: ((String) -> Unit)? = null
