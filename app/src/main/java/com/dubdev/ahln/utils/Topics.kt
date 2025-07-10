@@ -33,6 +33,13 @@ object Topics {
             return "ahlanOwner/$boxId"
         }
 
+    fun getLiveStream(userId:String): String {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanBox/ahlanBox_${boxId}/${userId}/liveStream"
+        }
+
+
+
 
 
 }

@@ -56,7 +56,7 @@ class DoorsManagerActivity : AppCompatActivity() {
 
 
         com = SerialControl().apply {
-            setPort("/dev/ttyS2")
+            setPort("/dev/ttyS3")
             setBaudRate("115200")
         }
         openComPort(com!!)
@@ -206,7 +206,7 @@ class DoorsManagerActivity : AppCompatActivity() {
                 state1 == DoorState.Locked && state2 == DoorState.Locked && state3 == DoorState.Locked
             }.distinctUntilChanged().collectLatest { allLocked ->
                 if (allLocked) {
-                    delay(2 * 60000) // 2 minute
+                    delay(1 * 60000) // 1 minute
                     val stillLocked =
                         GlobalManager.door1State.value == DoorState.Locked && GlobalManager.door2State.value == DoorState.Locked && GlobalManager.door3State.value == DoorState.Locked
                     if (stillLocked) {

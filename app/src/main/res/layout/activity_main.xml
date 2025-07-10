@@ -9,20 +9,19 @@
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
+    <com.pedro.rtplibrary.view.OpenGlView
+        android:id="@+id/surface_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:AAEnabled="false"
+        app:isFlipHorizontal="false"
+        app:isFlipVertical="false"
+        app:keepAspectRatio="true"
+        app:numFilters="1" />
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/fragmentContainerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"/>
 
-<!--    <com.pedro.rtplibrary.view.OpenGlView-->
-<!--        android:id="@+id/surface_view"-->
-<!--        android:layout_width="match_parent"-->
-<!--        android:layout_height="wrap_content"-->
-<!--        android:minHeight="200dp"-->
-<!--        app:AAEnabled="false"-->
-<!--        app:isFlipHorizontal="false"-->
-<!--        app:isFlipVertical="false"-->
-<!--        app:keepAspectRatio="false"-->
-<!--        app:numFilters="1" />-->
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

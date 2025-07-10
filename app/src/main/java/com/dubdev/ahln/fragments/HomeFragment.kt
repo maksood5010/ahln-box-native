@@ -47,6 +47,9 @@ class HomeFragment : Fragment() {
             (requireActivity() as MainActivity).replaceFragment(PinFragment(),true)
 
         }
+        binding.ivSettings?.setOnClickListener {
+            (requireActivity() as MainActivity).stopMyForegroundService()
+        }
 
     }
 

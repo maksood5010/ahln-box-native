@@ -6,7 +6,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-import android.graphics.BitmapFactory
 import android.os.Binder
 import android.os.Handler
 import android.os.IBinder
@@ -18,8 +17,6 @@ import com.dubdev.ahln.ndk.DoorsManagerActivity
 import com.dubdev.ahln.repo.MqttRepository
 import com.dubdev.ahln.utils.Constants
 import com.dubdev.ahln.utils.GlobalManager
-import com.dubdev.ahln.utils.Keys
-import com.dubdev.ahln.utils.PreferencesManager
 import com.dubdev.ahln.utils.Topics
 import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
@@ -105,7 +102,7 @@ class MqttForegroundService : Service() {
 //                    }
                 }
             }
-        }, 0, 60000) // Check every 5 sec
+        }, 0, 60000) // Check every 1 minute
     }
 
     private fun pingMqtt() {
@@ -171,6 +168,7 @@ class MqttForegroundService : Service() {
 
     /** CREATED BY MAKSOOD */
     fun adbcommand(command: String): String? {
+        Log.d(TAG, "adbcommand: $command")
         var process: Process? = null
         var os: DataOutputStream? = null
         var excresult = ""
@@ -204,6 +202,8 @@ class MqttForegroundService : Service() {
 
     interface DataUpdateListener {
         fun isConnected(isConnected: Boolean?)
+        fun startLiveStream()
+        fun stopLiveStream()
     }
 
 
@@ -216,6 +216,12 @@ class MqttForegroundService : Service() {
                 Log.d(this.javaClass.name, "Connection success : Connected to AWS IoT")
                 val mqttTopic = Topics.mainTopic
                 subscribe("$mqttTopic/#")
+
+//                adbcommand("pm grant com.dubdev.ahln android.permission.RECORD_AUDIO")
+                adbcommand("pm grant com.dubdev.ahln android.permission.READ_MEDIA_AUDIO")
+                adbcommand("pm grant com.dubdev.ahln android.permission.READ_MEDIA_IMAGES")
+                adbcommand("pm grant com.dubdev.ahln android.permission.READ_MEDIA_VIDEO")
+                adbcommand("appops set com.dubdev.ahln MANAGE_EXTERNAL_STORAGE allow")
             }
 
             override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
@@ -227,18 +233,55 @@ class MqttForegroundService : Service() {
                 Log.d(this.javaClass.name, msg)
                 val payload = message?.toString() ?: return
                 MqttRepository.postMessage(Pair(topic ?: "", payload))
-                Log.d(TAG, "messageArrived: ${Topics.boxStatu} ")
-                when (topic) {
-                    Topics.ownerBoxStatus -> {
-                        publish(Topics.boxStatu,"{ true }")
+                when {
+                    topic == Topics.ownerBoxStatus -> {
+                        publish(Topics.boxStatu, "{ true }")
                     }
-                    Topics.ownerDoorAction-> {
+
+                    topic == Topics.ownerDoorAction -> {
                         val json = JSONObject(payload)
-                        val door= json.getString("door")
+                        val door = json.getString("door")
                         Log.d(TAG, "messageArrived: door is $door")
                         Log.d(TAG, "messageArrived: payload is $payload")
                         openDoorsActivity(door)
-                        publish(Topics.doorLocaked,payload)
+                        publish(Topics.doorLocaked, payload)
+                    }
+
+                    topic?.endsWith("liveStreamStatu") == true -> {
+                        val userId = topic.split("/").getOrNull(2) ?: return
+                        Log.d(TAG, "userId came from mqtt topic ::$userId")
+                        if (GlobalManager.isJsonObject(payload)) {
+                            val json = JSONObject(payload)
+                            val status = json.getBoolean("status")
+                            Log.d(TAG, "JSONObject(payload)::$json")
+                            if (status) {
+                                if (userId !in GlobalManager.activeLiveUserIds) {
+                                    Log.d(TAG, "liveStreamStatus: activeLiveUserIds.adding")
+                                    GlobalManager.activeLiveUserIds.add(userId)
+                                }
+                                dataUpdateListener?.startLiveStream()
+                            } else {
+                                if (userId in GlobalManager.activeLiveUserIds) {
+                                    Log.d(TAG, "liveStreamStatus: activeLiveUserIds.removing")
+                                    GlobalManager.activeLiveUserIds.remove(userId)
+                                }
+                                dataUpdateListener?.stopLiveStream()
+                            }
+                        } else {
+                            if (payload == "false") {
+                                if (userId in GlobalManager.activeLiveUserIds) {
+                                    Log.d(TAG, "liveStreamStatus: activeLiveUserIds.removing")
+                                    GlobalManager.activeLiveUserIds.remove(userId)
+                                }
+                                dataUpdateListener?.stopLiveStream()
+                            } else {
+                                if (userId !in GlobalManager.activeLiveUserIds) {
+                                    Log.d(TAG, "liveStreamStatus: activeLiveUserIds.adding")
+                                    GlobalManager.activeLiveUserIds.add(userId)
+                                }
+                                dataUpdateListener?.startLiveStream()
+                            }
+                        }
                     }
                 }
             }
@@ -259,7 +302,7 @@ class MqttForegroundService : Service() {
         if (mqttClient?.isConnected() == true) {
             mqttClient.publish(topic, message, 2, false, object : IMqttActionListener {
                 override fun onSuccess(asyncActionToken: IMqttToken?) {
-                    val msg = "Publish message: $message to topic: $topic"
+                    val msg = "Publish topic: $topic"
                     Log.d(this.javaClass.name, msg)
                 }
 
@@ -304,7 +347,7 @@ class MqttForegroundService : Service() {
         Log.d(TAG, "openDoorsActivity: is calling the door is $door")
         if (DoorsManagerActivity.isRunning) {
             DoorsManagerActivity.updateDoor(door)
-        }else{
+        } else {
             val intent = Intent(this, DoorsManagerActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
