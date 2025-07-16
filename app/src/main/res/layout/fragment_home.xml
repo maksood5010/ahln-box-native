@@ -16,14 +16,22 @@
         android:background="@color/background_lite"
         android:orientation="horizontal">
 
-        <ImageView
+<!--        <ImageView-->
+<!--            android:id="@+id/ivLiveStream"-->
+<!--            android:layout_width="72dp"-->
+<!--            android:layout_height="72dp"-->
+<!--            android:layout_gravity="center_vertical"-->
+<!--            android:layout_margin="8dp"-->
+<!--            android:padding="18dp"-->
+<!--            android:src="@drawable/notification" />-->
+        <com.airbnb.lottie.LottieAnimationView
             android:id="@+id/ivLiveStream"
             android:layout_width="72dp"
             android:layout_height="72dp"
             android:layout_gravity="center_vertical"
             android:layout_margin="8dp"
-            android:padding="18dp"
-            android:src="@drawable/notification" />
+            android:padding="4dp"
+            app:lottie_fileName="notification.json"/>
 
         <TextView
             android:layout_width="0dp"

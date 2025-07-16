@@ -8,13 +8,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".MainActivity">
-
-    <com.pedro.rtplibrary.view.OpenGlView
+    <com.pedro.rtplibrary.view.LightOpenGlView
         android:id="@+id/surface_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:AAEnabled="false"
-        app:isFlipHorizontal="false"
+        app:isFlipHorizontal="true"
         app:isFlipVertical="false"
         app:keepAspectRatio="true"
         app:numFilters="1" />
@@ -23,5 +22,6 @@
         android:id="@+id/fragmentContainerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"/>
+
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

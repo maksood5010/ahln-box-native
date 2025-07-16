@@ -94,66 +94,66 @@ class DoorsViewModel:ViewModel() {
                 allDoorState.value = "FF"
             }
             0xFE -> { // Door 1 Opened
+                Log.d("DoorStatus", "Only Door 1 is opened")
                 door1Job?.cancel()
                 door1State.value = DoorState.Opened
-                Log.d("DoorStatus", "Only Door 1 is opened")
                 lockIfOpened(door2State)
                 lockIfOpened(door3State)
                 allDoorState.value = "FE"
             }
 
             0xFB -> { // Door 2 Opened
+                Log.d("DoorStatus", "Only Door 2 is opened")
                 door2Job?.cancel()
                 door2State.value = DoorState.Opened
-                Log.d("DoorStatus", "Only Door 2 is opened")
                 lockIfOpened(door1State)
                 lockIfOpened(door3State)
                 allDoorState.value = "FB"
             }
 
             0xEF -> { // Door 3 Opened
+                Log.d("DoorStatus", "Only Door 3 is opened")
                 door3Job?.cancel()
                 door3State.value = DoorState.Opened
-                Log.d("DoorStatus", "Only Door 3 is opened")
                 lockIfOpened(door1State)
                 lockIfOpened(door2State)
                 allDoorState.value = "EF"
             }
 
             0xFA -> {
+                Log.d("DoorStatus", "Only Door 1 and 2 are opened")
                 door1Job?.cancel();
                 door2Job?.cancel()
                 door1State.value = DoorState.Opened
                 door2State.value = DoorState.Opened
-                Log.d("DoorStatus", "Only Door 1 and 2 are opened")
                 lockIfOpened(door3State)
                 allDoorState.value = "FA"
             }
 
             0xEE -> {
+                Log.d("DoorStatus", "Only Door 1 and 3 are opened")
                 door1Job?.cancel(); door3Job?.cancel()
                 door1State.value = DoorState.Opened
                 door3State.value = DoorState.Opened
-                Log.d("DoorStatus", "Only Door 1 and 3 are opened")
                 lockIfOpened(door2State)
                 allDoorState.value = "EE"
             }
 
             0xEB -> {
+                Log.d("DoorStatus", "Only Door 2 and 3 are opened")
                 door2Job?.cancel(); door3Job?.cancel()
                 door2State.value = DoorState.Opened
                 door3State.value = DoorState.Opened
-                Log.d("DoorStatus", "Only Door 2 and 3 are opened")
                 lockIfOpened(door1State)
                 allDoorState.value = "EB"
             }
 
             0xEA -> {
+                Log.d("DoorStatus", "Only Door 1 and 2 and 3 are opened")
                 door1Job?.cancel(); door2Job?.cancel(); door3Job?.cancel()
                 door1State.value = DoorState.Opened
                 door2State.value = DoorState.Opened
                 door3State.value = DoorState.Opened
-                Log.d("DoorStatus", "Only Door 1 and 2 and 3 are opened")
                 allDoorState.value = "EA"
             }
         }

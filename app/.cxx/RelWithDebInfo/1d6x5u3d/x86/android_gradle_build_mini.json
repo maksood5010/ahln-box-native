@@ -1,0 +1,27 @@
+{
+  "buildFiles": [
+    "/Users/user/Desktop/ahln-box-native/app/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/Users/user/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/Users/user/Desktop/ahln-box-native/app/.cxx/RelWithDebInfo/1d6x5u3d/x86",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/Users/user/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/Users/user/Desktop/ahln-box-native/app/.cxx/RelWithDebInfo/1d6x5u3d/x86",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "serial_port::@6890427a1f51a3e7e1df": {
+      "artifactName": "serial_port",
+      "abi": "x86",
+      "output": "/Users/user/Desktop/ahln-box-native/app/build/intermediates/cxx/RelWithDebInfo/1d6x5u3d/obj/x86/libserial_port.so",
+      "runtimeFiles": []
+    }
+  }
+}

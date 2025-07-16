@@ -3,7 +3,6 @@ package com.dubdev.ahln
 import android.Manifest
 import android.Manifest.permission
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Intent
@@ -24,13 +23,13 @@ import android.os.Looper
 import android.util.Base64
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -39,12 +38,17 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.lifecycleScope
+import com.dubdev.ahln.android_serialport_api.SerialPortFinder
 import com.dubdev.ahln.databinding.ActivityMainBinding
 import com.dubdev.ahln.databinding.CustomSnackbarBinding
+import com.dubdev.ahln.fragments.AdminFragment
+import com.dubdev.ahln.fragments.BoxControlFragment
+import com.dubdev.ahln.fragments.BoxControlFragment.SerialControl
 import com.dubdev.ahln.fragments.HomeFragment
 import com.dubdev.ahln.fragments.SetupBoxFragment
 import com.dubdev.ahln.ndk.ComBean
-import com.dubdev.ahln.ndk.DoorsManagerActivity
 import com.dubdev.ahln.ndk.SerialHelper
 import com.dubdev.ahln.request.TrackingNumberRequest
 import com.dubdev.ahln.service.MqttForegroundService
@@ -52,6 +56,7 @@ import com.dubdev.ahln.usbcamUtils.RtmpUSB
 import com.dubdev.ahln.utils.Constants
 import com.dubdev.ahln.utils.GlobalManager
 import com.dubdev.ahln.utils.GlobalManager.mqttClient
+import com.dubdev.ahln.utils.InternetConnectionListener
 import com.dubdev.ahln.utils.Keys
 import com.dubdev.ahln.utils.KioskUtil
 import com.dubdev.ahln.utils.MQTTClient
@@ -60,6 +65,7 @@ import com.dubdev.ahln.utils.Toast
 import com.dubdev.ahln.utils.Topics
 import com.dubdev.ahln.viewmodels.MainViewModel
 import com.google.android.material.snackbar.Snackbar
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.serenegiant.usb.IFrameCallback
 import com.serenegiant.usb.USBMonitor
 import com.serenegiant.usb.USBMonitor.OnDeviceConnectListener
@@ -70,7 +76,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -79,11 +87,16 @@ import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttToken
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
+import java.util.Timer
+import java.util.TimerTask
 
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListener, ConnectCheckerRtmp, SurfaceHolder.Callback {
+class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListener,
+    ConnectCheckerRtmp, SurfaceHolder.Callback {
     private val viewModel: MainViewModel by viewModels()
-
+    val internetListener: InternetConnectionListener by lazy {
+        InternetConnectionListener(this)
+    }
     val TAG = this.javaClass.simpleName
     var foregroundService: MqttForegroundService? = null
 
@@ -98,7 +111,34 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     private val width = 640
     private val height = 480
     private var rtmpUSB: RtmpUSB? = null
-    private var isPreview: Boolean = false
+    private var dimJob: Job? = null
+    private val inactivityTimeout = 30_000L // 30 seconds
+
+    private fun resetInactivityTimer() {
+        brightenScreen()
+        dimJob?.cancel()
+        dimJob = lifecycleScope.launch {
+            delay(inactivityTimeout)
+            withContext(Dispatchers.Main) {
+                dimScreen()
+            }
+        }
+    }
+
+    private fun brightenScreen() {
+        val lp = window.attributes
+        lp.screenBrightness = 1.0f
+        window.attributes = lp
+        Log.d("Brightness", "Screen brightened")
+    }
+
+    private fun dimScreen() {
+        val lp = window.attributes
+        lp.screenBrightness = 0.01f
+        window.attributes = lp
+        Log.d("Brightness", "Screen dimmed")
+    }
+
 
     private fun requestPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -111,6 +151,12 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             )
         }
     }
+
+//    override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
+//        resetInactivityTimer()
+//        return super.dispatchTouchEvent(ev)
+//    }
+
 
     override fun onRequestPermissionsResult(
         requestCode: Int, permissions: Array<String>,
@@ -207,6 +253,9 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         private val height = 480
         private var lastSentTime = 0L
         private val frameChannel = Channel<ByteBuffer>(capacity = 2)
+        var isLive: Boolean = false
+        var isDelivery: Boolean = false
+
         override fun onFrame(frame: ByteBuffer?) {
             val now = System.currentTimeMillis()
             if (now - lastSentTime >= 100) {
@@ -238,8 +287,12 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         }
 
         private fun sendFrameToMqtt(base64Frame: String) {
-            GlobalManager.activeLiveUserIds.forEach {
-                publish(Topics.getLiveStream(it), base64Frame)
+            if (isLive) {
+                GlobalManager.activeLiveUserIds.forEach {
+                    publish(Topics.getLiveStream(it), base64Frame)
+                }
+            } else if (isDelivery) {
+                publish(Topics.deliveryStream, base64Frame)
             }
         }
 
@@ -293,7 +346,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                 val finalBytes = finalStream.toByteArray()
 //                val sizeInKb = finalBytes.size / 1024.0
 //                Log.d("BitmapSize", "Final compressed size: %.2f KB".format(sizeInKb))
-
                 // Encode to Base64
                 Base64.encodeToString(finalBytes, Base64.NO_WRAP)
 
@@ -303,9 +355,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             }
         }
 
-
     }
-
 
     private fun initStreamCamera() {
 
@@ -370,12 +420,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
             view.onApplyWindowInsets(windowInsets)
         }
+        internetListener.register()
 
-        if (!checkPermissionGranted()) {
-            requestPermission()
-        } else {
-            initStreamCamera()
-        }
 
 //        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
 //            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -392,26 +438,63 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         } else {
             Log.d(TAG, "onCreate: boxID :: $boxID")
             replaceFragment(HomeFragment(), false)
-            initService()
-
+            initUI()
         }
         setObservers()
+        if (!checkPermissionGranted()) {
+            requestPermission()
+        } else {
+            initStreamCamera()
+        }
+    }
+
+    override fun onBackPressed() {
+        val currentFragment =
+            supportFragmentManager.findFragmentById(R.id.fragmentContainerView)
+        when (currentFragment) {
+            is BoxControlFragment -> {
+                Log.d(TAG, "handleOnBackPressed: Go directly to HomeFragment")
+                supportFragmentManager.popBackStack(
+                    null,
+                    FragmentManager.POP_BACK_STACK_INCLUSIVE
+                )
+            }
+
+            is AdminFragment -> {
+                Log.d(TAG, "handleOnBackPressed: Go directly to HomeFragment")
+                supportFragmentManager.popBackStack(
+                    null,
+                    FragmentManager.POP_BACK_STACK_INCLUSIVE
+                )
+            }
+
+            else -> {
+                // Let system handle default back
+                Log.d(TAG, "handleOnBackPressed: Default")
+                super.onBackPressed()
+            }
+        }
     }
 
     fun stopMyForegroundService() {
         Log.d(TAG, "stopMyForegroundService: ")
-        GlobalManager.enableRelaunch = false
-        KioskUtil.stopKioskMode(this)
+        MqttForegroundService.instance?.stopTimerTask()
     }
 
     private fun setObservers() {
+        viewModel.otpListResponse.observe(this) {
+            Log.d(TAG, "setObservers: otpListResponse")
+            PreferencesManager.put(it, Keys.OFFLINE_OTP)
+            Log.d(TAG, "setObservers: Offline OTPs saved successfull")
+        }
         viewModel.tabletResponse.observe(this) {
             Log.d(TAG, "onCreate:tabletResponse: $it ")
             if (it != null) {
                 PreferencesManager.put(it.box_id, Keys.BOX_ID)
                 Toast.success(this, "Success", "Tablet Registered Successfully")
-                replaceFragment(HomeFragment(), false)
-                initService()
+                viewModel.createOtp()
+                replaceFragment(HomeFragment(), true)
+                initUI()
             } else {
                 Toast.error(this, "Error", "Something Went Wrong")
             }
@@ -420,7 +503,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             Log.d(TAG, "onCreate:checkTrackingNumResponse: $it ")
             if (it.box_locker_string != null) {
                 Toast.success(this, "Success", "Tracking Number Verified")
-                openDoorsActivity(it.box_locker_string.door)
+                openBoxFragment(it.box_locker_string.door)
             } else {
                 Toast.error(this, "Error", "Something Went Wrong")
             }
@@ -463,8 +546,9 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
 
-    private fun initService() {
+    private fun initUI() {
         val clientID = PreferencesManager.get<String>(Keys.BOX_ID) ?: return
+        FirebaseCrashlytics.getInstance().setUserId(clientID)
         mqttClient = MQTTClient(this, Constants.MQTT_URL, clientID)
         val serviceRunning = foregroundServiceRunning()
         Log.d(TAG, "onCreate: foregroundServiceRunning $serviceRunning")
@@ -473,25 +557,71 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             startService(serviceIntent)
             bindService(serviceIntent, serviceConnection, BIND_AUTO_CREATE)
         }
-        initSerialPort()
+//        initSerialPort()
+//        resetInactivityTimer()
     }
 
-    private fun initSerialPort() {
-//        val serialPortPath= SerialPortFinder().allDevicesPath.reversed()
-//        Log.d(TAG, "initSerialPort: ${serialPortPath.joinToString()}")
-//        val allPorts = SerialPortFinder().allDevicesPath.reversed()
-//        lifecycleScope.launch {
-//            for (path in allPorts) {
-//                val isWorking = checkSerialPort(path)
-//                Log.d("SerialPort", "Path $path responded: $isWorking")
-//
-//                if (isWorking) {
-//                    // Use the working path
-//                    break
-//                }
-//            }
+//    var statusInt:Int? =null
+//    var onDataCame:Boolean = false
+//    inner class SerialControl : SerialHelper() {
+//        override fun onDataReceived(ComRecData: ComBean) {
+//            val statusByte = ComRecData.bRec?.get(1) ?: return
+//            statusInt = statusByte.toInt() and 0xFF
+//            onDataCame = true
+//            Log.d(TAG, "onDataReceived: ")
 //        }
-    }
+//    }
+//    private fun initSerialPort() {
+//        startRepeatingTaskWithTimer()
+
+//    }
+//    fun startRepeatingTaskWithTimer() {
+//        val allPorts = SerialPortFinder().allDevicesPath
+//        var i=-1
+//        val timer = Timer()
+//        var prevCom: SerialControl? = null
+//        timer.schedule(object : TimerTask() {
+//            override fun run() {
+//                Log.d(TAG, "run: timer.schedule every one second")
+//                lifecycleScope.launch{
+//                    try {
+//                        i++
+//                        Log.d(TAG, "run: checking  port : ${allPorts[i]}")
+//                        if (i>=allPorts.size){
+//                            Log.d(TAG, "run: no port found for serial")
+//                            timer.cancel()
+//                            return@launch
+//                        }
+//                        if (onDataCame){
+//                            Log.d(TAG, "run: Found the serial Port  ${allPorts[i]}")
+//                            timer.cancel()
+//                            return@launch
+//                        }
+//                        if (prevCom!=null){
+//                            Log.e(TAG, "run:prevCom close() ")
+//                            prevCom?.close()
+//                        }
+//                        val com: SerialControl by lazy {
+//                            SerialControl().apply {
+//                                setPort(allPorts[i])
+//                                setBaudRate(GlobalManager.baudRate)
+//                            }
+//                        }
+//                        Log.d(TAG, "run: SerialControl init with ${allPorts[i]}")
+//                        prevCom =com
+//                        com.open()
+//                        com.sendHex("f200ff2f")
+//                        Log.i("TAG", "Serial Port Opened: ")
+//                    } catch (e: Exception) {
+//                        e.printStackTrace()
+//                    }
+//                }
+//
+//            }
+//        }, 0, 1000) // Run every 1000 ms = 1 second
+//    }
+
+
 
     fun foregroundServiceRunning(): Boolean {
         val activityManager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
@@ -504,23 +634,16 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         return false
     }
 
-    private val doorLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            Log.d(TAG, "doorLauncher: it.resultCode ${it.resultCode}")
-            if (it.resultCode == Activity.RESULT_OK) {
-                supportFragmentManager.popBackStack()
-            }
-        }
-
-    fun openDoorsActivity(door: String?) {
-        if (DoorsManagerActivity.isRunning) {
-            DoorsManagerActivity.updateDoor(door)
+    fun openBoxFragment(door: String?) {
+        if (BoxControlFragment.isRunning) {
+            BoxControlFragment.updateDoor(door)
         } else {
-            val intent = Intent(this, DoorsManagerActivity::class.java)
-            if (door != null) {
-                intent.putExtra("door", door)
+            val boxControlFragment = BoxControlFragment().apply {
+                arguments = Bundle().apply {
+                    putString("door", door)
+                }
             }
-            doorLauncher.launch(intent)
+            replaceFragment(boxControlFragment, true)
         }
     }
 
@@ -533,14 +656,18 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     val myValue = requireArguments().getString("argKey")
     */
     fun replaceFragment(fragment: Fragment, back: Boolean = true) {
-        hideKeyboard()
-        val transaction = supportFragmentManager.beginTransaction()
-        Log.d(TAG, "replaceFragment: ${fragment.javaClass.simpleName}")
-        if (back) {
-            transaction.addToBackStack(fragment.javaClass.simpleName)
+        try{
+            hideKeyboard()
+            val transaction = supportFragmentManager.beginTransaction()
+            Log.d(TAG, "replaceFragment: ${fragment.javaClass.simpleName}")
+            if (back) {
+                transaction.addToBackStack(fragment.javaClass.simpleName)
+            }
+            transaction.add(binding.fragmentContainerView.id, fragment)
+            transaction.commit()
+        }catch (e:IllegalStateException){
+            e.printStackTrace()
         }
-        transaction.add(binding.fragmentContainerView.id, fragment)
-        transaction.commit()
     }
 
     fun hideKeyboard() {
@@ -550,17 +677,38 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         inputMethodManager.hideSoftInputFromWindow(view.windowToken, 0)
     }
 
+
     override fun isConnected(isConnected: Boolean?) {
 //        Log.i(TAG, "onDataUpdated: Checking Mqtt is isConnected : $isConnected")
     }
 
-    override fun startLiveStream() {
-        if (uvcCamera==null)return
-        GlobalManager.activeLiveUserIds.forEach {
-            Log.d(TAG, "startLiveStream: on these userIds: ${Topics.getLiveStream(it)}")
+    override fun mqttConnected(error: String?) {
+        lifecycleScope.launch {
+            withContext(Dispatchers.Main) {
+                if (error == null) {
+                    Toast.success(this@MainActivity, "Mqtt", "Mqtt Connection Successful")
+                } else {
+                    Toast.error(this@MainActivity, "Mqtt", error)
+
+                }
+            }
         }
+    }
+
+    override fun closeAPP() {
+//        finishAffinity()
+    }
+
+    override fun startLiveStream() {
+        if (uvcCamera == null) {
+            initStreamCamera()
+            return
+        }
+//        GlobalManager.activeLiveUserIds.forEach {
+//            Log.d(TAG, "startLiveStream: on these userIds: ${Topics.getLiveStream(it)}")
+//        }
+        callback.isLive = true
         if (GlobalManager.activeLiveUserIds.isNotEmpty()) {
-            isPreview = true
             rtmpUSB!!.startPreview(uvcCamera, width, height)
             uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
             callback.startProcessing()
@@ -568,17 +716,17 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
     override fun stopLiveStream() {
+        callback.isLive = false
+        if(callback.isDelivery)return
         if (GlobalManager.activeLiveUserIds.isEmpty()) {
             Log.d(TAG, "stopLiveStream: ")
-            isPreview = false
             rtmpUSB?.stopPreview(uvcCamera)
             callback.stopProcessing()
-        } else {
-            Log.d(
-                TAG,
-                "stopLiveStream: activeLiveUserIds not empty::: ${GlobalManager.activeLiveUserIds}"
-            )
         }
+    }
+
+    override fun openBoxControl(door: String?) {
+        openBoxFragment(door)
     }
 
     private val barcodeBuffer = StringBuilder()
@@ -589,16 +737,17 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         val barcode = barcodeBuffer.toString()
         barcodeBuffer.clear()
         val serverStatus = getServerStatus() // Replace with your logic
+        Log.d(TAG, "calling : handleScannedBarcode from debounceRunnable")
         handleScannedBarcode(barcode, serverStatus)
     }
 
-
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_UP) {
-            val char = keyCodeToChar(event.keyCode)
-            if (char != null && char != '\n') {
+            val unicode = event.unicodeChar
+            val char = unicode.toChar()
+            if (unicode > 0 && char != '\n') {
+                Log.d(TAG, "dispatchKeyEvent: char $char")
                 barcodeBuffer.append(char)
-
                 debounceHandler?.removeCallbacks(debounceRunnable)
                 debounceHandler = Handler(Looper.getMainLooper())
                 debounceHandler?.postDelayed(debounceRunnable, debounceDelay)
@@ -608,6 +757,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                 val barcode = barcodeBuffer.toString()
                 barcodeBuffer.clear()
                 val serverStatus = getServerStatus()
+                Log.d(TAG, "calling : handleScannedBarcode from dispatchKeyEvent")
                 handleScannedBarcode(barcode, serverStatus)
                 return true
             }
@@ -636,9 +786,15 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
     private fun handleScannedBarcode(barcode: String, serverStatus: Boolean) {
-        Log.d("Scanner", "Scanned: $barcode")
+        Log.d("Scanner", "Scanned: ${barcode.replace(Regex("[,;:=]"), "")}")
         val boxID = PreferencesManager.get<String>(Keys.BOX_ID) ?: return
-        viewModel.checkTrackingNumber(TrackingNumberRequest(barcode.replace(",", ""), boxID))
+//        resetInactivityTimer()
+        viewModel.checkTrackingNumber(
+            TrackingNumberRequest(
+                barcode.replace(Regex("[,;:=]"), ""),
+                boxID
+            )
+        )
         // Process scanned barcode
     }
 
@@ -721,5 +877,43 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     override fun surfaceDestroyed(holder: SurfaceHolder) {
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        internetListener.unregister()
+    }
+
+    private var deliveryStreamJob: Job? = null
+    fun handleButtonClick() {
+        if (!callback.isDelivery) {
+            startDeliveryStream()
+            deliveryStreamJob?.cancel()
+            deliveryStreamJob = lifecycleScope.launch {
+                delay(20_000)
+                stopDeliveryStream()
+            }
+        }
+    }
+
+    private fun stopDeliveryStream() {
+        Log.d(TAG, "stopPreview: from job")
+        callback.isDelivery = false
+        if (!callback.isLive) {
+            rtmpUSB?.stopPreview(uvcCamera)
+            callback.stopProcessing()
+        }
+    }
+
+    private fun startDeliveryStream() {
+        if (uvcCamera == null) {
+            initStreamCamera()
+            return
+        }
+        if (!callback.isLive) {
+            callback.isDelivery = true
+            rtmpUSB!!.startPreview(uvcCamera, width, height)
+            uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
+            callback.startProcessing()
+        }
+    }
 
 }

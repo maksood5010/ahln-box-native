@@ -19,7 +19,7 @@ object GlobalManager {
     var door2Job: Job? = null
     var door3Job: Job? = null
 
-    var port = "/dev/ttyS3"
+    var port = "/dev/ttyS2"
     var baudRate = "115200"
     fun isJsonObject(message: String): Boolean {
         return message.trim().startsWith("{") && message.trim().endsWith("}")

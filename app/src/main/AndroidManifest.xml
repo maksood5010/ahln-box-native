@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.FLASHLIGHT" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
 
     <application
         android:name=".MyApplication"
@@ -30,10 +31,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Ahln"
         android:usesCleartextTraffic="true"
+        android:enableOnBackInvokedCallback="true"
         tools:targetApi="31">
-        <activity
-            android:name=".ndk.DoorsManagerActivity"
-            android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -1,0 +1,18 @@
+                        -H/Users/user/Desktop/ahln-box-native/app
+-DCMAKE_SYSTEM_NAME=Android
+-DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+-DCMAKE_SYSTEM_VERSION=30
+-DANDROID_PLATFORM=android-30
+-DANDROID_ABI=x86
+-DCMAKE_ANDROID_ARCH_ABI=x86
+-DANDROID_NDK=/Users/user/Library/Android/sdk/ndk/27.0.12077973
+-DCMAKE_ANDROID_NDK=/Users/user/Library/Android/sdk/ndk/27.0.12077973
+-DCMAKE_TOOLCHAIN_FILE=/Users/user/Library/Android/sdk/ndk/27.0.12077973/build/cmake/android.toolchain.cmake
+-DCMAKE_MAKE_PROGRAM=/Users/user/Library/Android/sdk/cmake/3.22.1/bin/ninja
+-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=/Users/user/Desktop/ahln-box-native/app/build/intermediates/cxx/RelWithDebInfo/1d6x5u3d/obj/x86
+-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=/Users/user/Desktop/ahln-box-native/app/build/intermediates/cxx/RelWithDebInfo/1d6x5u3d/obj/x86
+-DCMAKE_BUILD_TYPE=RelWithDebInfo
+-B/Users/user/Desktop/ahln-box-native/app/.cxx/RelWithDebInfo/1d6x5u3d/x86
+-GNinja
+                        Build command args: []
+                        Version: 2

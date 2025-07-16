@@ -1,7 +1,7 @@
 package com.dubdev.ahln.fragments
 
-import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
@@ -9,7 +9,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.activityViewModels
 import com.dubdev.ahln.MainActivity
 import com.dubdev.ahln.databinding.FragmentOtpBinding
-import com.dubdev.ahln.ndk.DoorsManagerActivity
+import com.dubdev.ahln.models.OtpListResponse
 import com.dubdev.ahln.request.OtpCheckRequest
 import com.dubdev.ahln.utils.Keys
 import com.dubdev.ahln.utils.PreferencesManager
@@ -21,6 +21,10 @@ class OtpFragment : Fragment() {
     private val viewModel: MainViewModel by activityViewModels()
     val binding: FragmentOtpBinding by lazy {
         FragmentOtpBinding.inflate(layoutInflater)
+    }
+
+    val offlineOtp: OtpListResponse? by lazy {
+        PreferencesManager.get<OtpListResponse>(Keys.OFFLINE_OTP)
     }
     private val pinLength = 4
     private var currentPin = StringBuilder()
@@ -39,9 +43,23 @@ class OtpFragment : Fragment() {
         binding.ivBack.setOnClickListener {
             requireActivity().onBackPressed()
         }
+        if (offlineOtp?.locker1_list?.isEmpty() == true
+            || offlineOtp?.locker2_list?.isEmpty() == true
+            || offlineOtp?.locker3_list?.isEmpty() == true
+        ) {
+            viewModel.createOtp()
+        }else{
+            Log.d("TAG", "onViewCreated: offlineOtp?.locker1_list is Not Empty")
+        }
         viewModel.checkOtpCodeResponse.observe(viewLifecycleOwner) {
-            Toast.success(requireActivity(), "Success", "OTP Verified")
-            (requireActivity() as MainActivity).openDoorsActivity(it.box_locker_string.door)
+            if (it!=null){
+                Toast.success(requireActivity(), "Success", "OTP Verified")
+                (requireActivity() as MainActivity).openBoxFragment(it.box_locker_string.door)
+            }else {
+                Log.d("TAG", "onViewCreated:currentPin.clear ")
+                currentPin.clear()
+                updatePinDisplay()
+            }
         }
         val digitButtons = listOf(
             binding.btn0,
@@ -80,7 +98,51 @@ class OtpFragment : Fragment() {
 
     private fun submitOtp(otp: String) {
         val boxID = PreferencesManager.get<String>(Keys.BOX_ID) ?: return
-        viewModel.checkOTP(OtpCheckRequest(otp, boxID))
+        val otpModel: OtpListResponse? =
+            PreferencesManager.get<OtpListResponse>(Keys.OFFLINE_OTP)?.copy()
+        Log.d("TAG", "submitOtp: otpModel::$otpModel")
+        otpModel?.let {
+            val list1 = it.locker1_list.split(",").toMutableList()
+            val list2 = it.locker2_list.split(",").toMutableList()
+            val list3 = it.locker3_list.split(",").toMutableList()
+
+            when (otp) {
+                in list1 -> {
+                    list1.remove(otp)
+                    updateOtpInPreferences(it, list1, list2, list3)
+                    (requireActivity() as MainActivity).openBoxFragment("door1")
+                }
+
+                in list2 -> {
+                    list2.remove(otp)
+                    updateOtpInPreferences(it, list1, list2, list3)
+                    (requireActivity() as MainActivity).openBoxFragment("door2")
+                }
+
+                in list3 -> {
+                    list3.remove(otp)
+                    updateOtpInPreferences(it, list1, list2, list3)
+                    (requireActivity() as MainActivity).openBoxFragment("door3")
+                }
+
+                else -> {
+                    viewModel.checkOTP(OtpCheckRequest(otp, boxID))
+                }
+            }
+        } ?: run {
+            Log.d("TAG", "submitOtp: offline otp is null ")
+        }
+    }
+
+    private fun updateOtpInPreferences(
+        otpModel: OtpListResponse, list1: List<String>, list2: List<String>, list3: List<String>
+    ) {
+        val updatedModel = otpModel.copy(
+            locker1_list = list1.joinToString(","),
+            locker2_list = list2.joinToString(","),
+            locker3_list = list3.joinToString(",")
+        )
+        PreferencesManager.put(updatedModel, Keys.OFFLINE_OTP)
     }
 
     private fun updatePinDisplay() {

@@ -1,6 +1,5 @@
 package com.dubdev.ahln.fragments
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -9,7 +8,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.dubdev.ahln.MainActivity
 import com.dubdev.ahln.databinding.FragmentPinBinding
-import com.dubdev.ahln.ndk.DoorsManagerActivity
 import com.dubdev.ahln.request.PinCheckRequest
 import com.dubdev.ahln.utils.Keys
 import com.dubdev.ahln.utils.PreferencesManager
@@ -71,16 +69,21 @@ class PinFragment : Fragment() {
         }
 
         viewModel.checkPinCodeResponse.observe(viewLifecycleOwner) {
-            //open DoorsManagerActivity
-            val pinBoxes = listOf(
-                binding.pinBox1, binding.pinBox2, binding.pinBox3, binding.pinBox4
-            )
-            pinBoxes.forEach { box ->
-                box.text = ""
-            }
-            currentPin.clear()
+            if (it!=null){
+                //open DoorsManagerActivity
+                val pinBoxes = listOf(
+                    binding.pinBox1, binding.pinBox2, binding.pinBox3, binding.pinBox4
+                )
+                pinBoxes.forEach { box ->
+                    box.text = ""
+                }
+                currentPin.clear()
 
-            (requireActivity() as MainActivity).openDoorsActivity(null)
+                (requireActivity() as MainActivity).openBoxFragment(null)
+            }else{
+                currentPin.clear()
+                updatePinDisplay()
+            }
         }
 
 

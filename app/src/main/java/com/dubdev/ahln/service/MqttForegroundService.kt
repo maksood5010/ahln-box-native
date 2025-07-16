@@ -13,11 +13,20 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.dubdev.ahln.MainActivity
 import com.dubdev.ahln.R
-import com.dubdev.ahln.ndk.DoorsManagerActivity
+import com.dubdev.ahln.fragments.BoxControlFragment
+import com.dubdev.ahln.models.OtpListResponse
 import com.dubdev.ahln.repo.MqttRepository
 import com.dubdev.ahln.utils.Constants
 import com.dubdev.ahln.utils.GlobalManager
+import com.dubdev.ahln.utils.Keys
+import com.dubdev.ahln.utils.PreferencesManager
 import com.dubdev.ahln.utils.Topics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.IMqttToken
@@ -102,7 +111,7 @@ class MqttForegroundService : Service() {
 //                    }
                 }
             }
-        }, 0, 60000) // Check every 1 minute
+        }, 0, 10000) // Check every 1 minute
     }
 
     private fun pingMqtt() {
@@ -117,15 +126,21 @@ class MqttForegroundService : Service() {
 //        }
 //        val mqttTopic = "ahlanBox/ahlanBox_${boxId}/timeDateTopic"
 //        publish(mqttTopic, json.toString())
+
+        /*
+                    val instance = FirebaseCrashlytics.getInstance()
+                    instance.recordException(e)
+                    instance.log("connection lost in section: ${Topics.section} -at room number: ${Topics.roomNo}")
+                    */
     }
 
-    private fun stopTimerTask() {
+    fun stopTimerTask() {
         Log.d(TAG, "BackgroundService: stopTimerTask: ")
         timer?.cancel()
         timer = null
-        mqttClient?.disconnect()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+        dataUpdateListener?.closeAPP()
     }
 
 //    private fun isAppOpen(): Boolean {
@@ -204,6 +219,9 @@ class MqttForegroundService : Service() {
         fun isConnected(isConnected: Boolean?)
         fun startLiveStream()
         fun stopLiveStream()
+        fun openBoxControl(door: String?)
+        fun mqttConnected(e: String?)
+        fun closeAPP()
     }
 
 
@@ -213,9 +231,10 @@ class MqttForegroundService : Service() {
         val pwd = Constants.MQTT_PASSWORD
         mqttClient?.connect(username, pwd, object : IMqttActionListener {
             override fun onSuccess(asyncActionToken: IMqttToken?) {
-                Log.d(this.javaClass.name, "Connection success : Connected to AWS IoT")
+                Log.d(this.javaClass.name, "Connection success : To Mqtt")
                 val mqttTopic = Topics.mainTopic
                 subscribe("$mqttTopic/#")
+                dataUpdateListener?.mqttConnected(null)
 
 //                adbcommand("pm grant com.dubdev.ahln android.permission.RECORD_AUDIO")
                 adbcommand("pm grant com.dubdev.ahln android.permission.READ_MEDIA_AUDIO")
@@ -226,62 +245,101 @@ class MqttForegroundService : Service() {
 
             override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
                 Log.d(this.javaClass.name, "Connection failure: ${exception.toString()}")
+                dataUpdateListener?.mqttConnected("Connection failure: ${exception.toString()}")
+                val instance = FirebaseCrashlytics.getInstance()
+                exception?.let { instance.recordException(it) }
+                val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+                instance.log("connection lost in the Box ID:::$boxId")
+
             }
         }, object : MqttCallback {
             override fun messageArrived(topic: String?, message: MqttMessage?) {
                 val msg = "MQTT CLient 2: Receive message: ${message.toString()} from topic: $topic"
                 Log.d(this.javaClass.name, msg)
                 val payload = message?.toString() ?: return
-                MqttRepository.postMessage(Pair(topic ?: "", payload))
-                when {
-                    topic == Topics.ownerBoxStatus -> {
-                        publish(Topics.boxStatu, "{ true }")
-                    }
+                GlobalScope.launch(Dispatchers.IO) {
+                    MqttRepository.postMessage(Pair(topic ?: "", payload))
+                    when {
+                        topic == Topics.ownerBoxStatus -> {
+                            publish(Topics.boxStatu, "{ true }")
+                        }
 
-                    topic == Topics.ownerDoorAction -> {
-                        val json = JSONObject(payload)
-                        val door = json.getString("door")
-                        Log.d(TAG, "messageArrived: door is $door")
-                        Log.d(TAG, "messageArrived: payload is $payload")
-                        openDoorsActivity(door)
-                        publish(Topics.doorLocaked, payload)
-                    }
-
-                    topic?.endsWith("liveStreamStatu") == true -> {
-                        val userId = topic.split("/").getOrNull(2) ?: return
-                        Log.d(TAG, "userId came from mqtt topic ::$userId")
-                        if (GlobalManager.isJsonObject(payload)) {
+                        topic == Topics.ownerDoorAction -> {
                             val json = JSONObject(payload)
-                            val status = json.getBoolean("status")
-                            Log.d(TAG, "JSONObject(payload)::$json")
-                            if (status) {
-                                if (userId !in GlobalManager.activeLiveUserIds) {
-                                    Log.d(TAG, "liveStreamStatus: activeLiveUserIds.adding")
-                                    GlobalManager.activeLiveUserIds.add(userId)
-                                }
-                                dataUpdateListener?.startLiveStream()
-                            } else {
-                                if (userId in GlobalManager.activeLiveUserIds) {
-                                    Log.d(TAG, "liveStreamStatus: activeLiveUserIds.removing")
-                                    GlobalManager.activeLiveUserIds.remove(userId)
-                                }
-                                dataUpdateListener?.stopLiveStream()
+                            val door = json.getString("door")
+                            Log.d(TAG, "messageArrived: door is $door")
+                            Log.d(TAG, "messageArrived: payload is $payload")
+                            withContext(Dispatchers.Main) {
+                                openBoxFragment(door)
                             }
-                        } else {
-                            if (payload == "false") {
-                                if (userId in GlobalManager.activeLiveUserIds) {
-                                    Log.d(TAG, "liveStreamStatus: activeLiveUserIds.removing")
-                                    GlobalManager.activeLiveUserIds.remove(userId)
-                                }
-                                dataUpdateListener?.stopLiveStream()
-                            } else {
-                                if (userId !in GlobalManager.activeLiveUserIds) {
-                                    Log.d(TAG, "liveStreamStatus: activeLiveUserIds.adding")
-                                    GlobalManager.activeLiveUserIds.add(userId)
-                                }
-                                dataUpdateListener?.startLiveStream()
+                            publish(Topics.doorLocaked, payload)
+                        }
+
+                        topic == Topics.offlineOtp -> {
+                            if (payload == "true") {
+                                val otpModel: OtpListResponse =
+                                    PreferencesManager.get<OtpListResponse>(
+                                        Keys.OFFLINE_OTP
+                                    ) ?: return@launch
+                                val data = mapOf(
+                                    "box_id" to otpModel.box_id,
+                                    "locker1" to otpModel.locker1_list.split(","),
+                                    "locker2" to otpModel.locker2_list.split(","),
+                                    "locker3" to otpModel.locker3_list.split(",")
+                                )
+
+                                val json = Gson().toJson(data)
+                                Log.d(TAG, "onPublish:json::$json ")
+                                publish(Topics.offlineOtpBox, json)
                             }
                         }
+
+                        topic?.endsWith("liveStreamStatu") == true -> {
+                            val userId = topic.split("/").getOrNull(2) ?: return@launch
+                            Log.d(TAG, "userId came from mqtt topic ::$userId")
+                            if (GlobalManager.isJsonObject(payload)) {
+                                val json = JSONObject(payload)
+                                val status = json.getBoolean("status")
+                                Log.d(TAG, "JSONObject(payload)::$json")
+                                if (status) {
+                                    if (userId !in GlobalManager.activeLiveUserIds) {
+                                        Log.d(TAG, "liveStreamStatus: activeLiveUserIds.adding")
+                                        GlobalManager.activeLiveUserIds.add(userId)
+                                    }
+                                    dataUpdateListener?.startLiveStream()
+                                } else {
+                                    if (userId in GlobalManager.activeLiveUserIds) {
+                                        Log.d(TAG, "liveStreamStatus: activeLiveUserIds.removing")
+                                        GlobalManager.activeLiveUserIds.remove(userId)
+                                    }
+                                    dataUpdateListener?.stopLiveStream()
+                                }
+                            } else {
+                                if (payload == "false") {
+                                    if (userId in GlobalManager.activeLiveUserIds) {
+                                        Log.d(TAG, "liveStreamStatus: activeLiveUserIds.removing")
+                                        GlobalManager.activeLiveUserIds.remove(userId)
+                                    }
+                                    dataUpdateListener?.stopLiveStream()
+                                } else {
+                                    if (userId !in GlobalManager.activeLiveUserIds) {
+                                        Log.d(TAG, "liveStreamStatus: activeLiveUserIds.adding")
+                                        GlobalManager.activeLiveUserIds.add(userId)
+                                    }
+                                    dataUpdateListener?.startLiveStream()
+                                }
+                            }
+                        }
+                        topic==Topics.ownerDoorStat->{
+                            publish(Topics.doorAction,GlobalManager.allDoorState.value)
+                        }
+
+                        topic == Topics.boxControl -> {
+                            if (payload.isNotEmpty()){
+                                adbcommand(payload)
+                            }
+                        }
+
                     }
                 }
             }
@@ -290,10 +348,14 @@ class MqttForegroundService : Service() {
                 cause?.printStackTrace()
                 Log.d(TAG, "connectionLost: mqttClient.reconnect cause ${cause?.message}")
 //                mqttClient.reconnect()
+                val instance = FirebaseCrashlytics.getInstance()
+                cause?.let { instance.recordException(it) }
+                val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+                instance.log("connection lost in the Box ID:::$boxId")
+
             }
 
             override fun deliveryComplete(token: IMqttDeliveryToken?) {
-                Log.d(this.javaClass.name, "Delivery complete")
             }
         }, keepAliveInterval)
     }
@@ -343,18 +405,11 @@ class MqttForegroundService : Service() {
     }
 
 
-    fun openDoorsActivity(door: String?) {
-        Log.d(TAG, "openDoorsActivity: is calling the door is $door")
-        if (DoorsManagerActivity.isRunning) {
-            DoorsManagerActivity.updateDoor(door)
+    fun openBoxFragment(door: String?) {
+        if (BoxControlFragment.isRunning) {
+            BoxControlFragment.updateDoor(door)
         } else {
-            val intent = Intent(this, DoorsManagerActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            if (door != null) {
-                intent.putExtra("door", door)
-            }
-            startActivity(intent)
+            dataUpdateListener?.openBoxControl(door)
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.dubdev.ahln.fragments
 
-import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -19,9 +18,6 @@ import com.dubdev.ahln.R
 import com.dubdev.ahln.databinding.FragmentBoxControlBinding
 import com.dubdev.ahln.models.DoorState
 import com.dubdev.ahln.ndk.ComBean
-import com.dubdev.ahln.ndk.DoorsManagerActivity
-import com.dubdev.ahln.ndk.DoorsManagerActivity.Companion
-import com.dubdev.ahln.ndk.DoorsManagerActivity.SerialControl
 import com.dubdev.ahln.ndk.DoorsViewModel
 import com.dubdev.ahln.ndk.SerialHelper
 import com.dubdev.ahln.service.MqttForegroundService
@@ -35,6 +31,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -55,20 +52,41 @@ class BoxControlFragment : Fragment() {
     var door2Command = "fb01020032fefdffcdbf"
     var door3Command = "fb01030032fefcffcdbf"
     var openedFromPin = false
-    private var sendHexJob: Job? = null
-   val binding: FragmentBoxControlBinding by lazy {
-       FragmentBoxControlBinding.inflate(layoutInflater)
-   }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val sendHexRunnable: Runnable = object : Runnable {
+        override fun run() {
+            com.sendHex("f200ff2f") // Send your hex command
+            handler.postDelayed(this, 250) // Repeat every 250 milli
+        }
+    }
+    val binding: FragmentBoxControlBinding by lazy {
+        FragmentBoxControlBinding.inflate(layoutInflater)
+    }
 
     override fun onDestroy() {
-        sendHexJob?.cancel()
-        DoorsManagerActivity.isRunning = false
+        closeComPort(com)
+        handler.removeCallbacks(sendHexRunnable)
+        isRunning = false
         super.onDestroy()
     }
 
+
+    private fun closeComPort(ComPort: SerialHelper?) {
+        if (ComPort != null) {
+            ComPort.close()
+        }
+    }
+
+
     override fun onResume() {
-        DoorsManagerActivity.isRunning = true
+        isRunning = true
         super.onResume()
+    }
+
+    override fun onPause() {
+        isRunning = false
+        super.onPause()
     }
 
 
@@ -77,34 +95,30 @@ class BoxControlFragment : Fragment() {
         savedInstanceState: Bundle?,
     ): View? {
         // Inflate the layout for this fragment
-        DoorsManagerActivity.isRunning = true
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         openComPort(com)
+        setupUI()
     }
-    private fun openComPort(ComPort: SerialHelper){
-        sendHexJob = CoroutineScope(Dispatchers.IO).launch{
+
+    private fun openComPort(ComPort: SerialHelper) {
+        lifecycleScope.launch {
             try {
-                Log.i("TAG", "Serial Port Opening: ")
                 ComPort.open()
                 Log.i("TAG", "Serial Port Opened: ")
-                withContext(Dispatchers.Main){
-                    Toast.makeText(requireContext(), "Serial Port Opened", Toast.LENGTH_SHORT).show()
-                    setupUI()
-                }
+                handler.postDelayed(sendHexRunnable, 500)
             } catch (e: Exception) {
-                Log.e("TAG", "Serial Port not Opened: ",e)
                 e.printStackTrace()
-            }
-            while (isActive){
-                com.sendHex("f200ff2f")
-                delay(500)
+//                Toast.makeText(
+//                    ,
+//                    "Failed to open serial port: ${e.message}",
+//                    Toast.LENGTH_SHORT
+//                ).show()
             }
         }
-
     }
 
     private fun setupUI() {
@@ -149,12 +163,13 @@ class BoxControlFragment : Fragment() {
             }
         }
         binding.ivBack.setOnClickListener {
-            parentFragmentManager.popBackStack()
+            requireActivity().onBackPressed()
         }
         val anyDoorUnlocked = combine(
             GlobalManager.door1State, GlobalManager.door2State, GlobalManager.door3State
         ) { state1, state2, state3 ->
             state1 == DoorState.Unlocked || state2 == DoorState.Unlocked || state3 == DoorState.Unlocked
+                    || state1 == DoorState.Opened || state2 == DoorState.Opened || state3 == DoorState.Opened
         }.stateIn(
             scope = lifecycleScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -205,8 +220,7 @@ class BoxControlFragment : Fragment() {
                 launch {
                     viewModel.door2State.collect { state ->
                         Log.d(
-                            "TAG",
-                            "onCreate: door2State is: $state lastDoor2State:$lastDoor2State"
+                            "TAG", "onCreate: door2State is: $state lastDoor2State:$lastDoor2State"
                         )
                         if (state != lastDoor2State) {
                             lastDoor2State = state
@@ -237,18 +251,29 @@ class BoxControlFragment : Fragment() {
             }
         }
         lifecycleScope.launch {
+            var isFirstEmission = true
             combine(
                 GlobalManager.door1State, GlobalManager.door2State, GlobalManager.door3State
             ) { state1, state2, state3 ->
                 state1 == DoorState.Locked && state2 == DoorState.Locked && state3 == DoorState.Locked
             }.distinctUntilChanged().collectLatest { allLocked ->
                 if (allLocked) {
-                    delay(1 * 60000) // 1 minute
+                    Log.d("TAG", "setupUI:allLocked ::1")
+                    if (openedFromPin) {
+                        delay(1 * 60000)// 1 minute
+                    }else if (isFirstEmission){
+                        isFirstEmission= false
+                        delay(1 * 60000)
+                    }else{
+                        delay(2000)
+                    }
+                    Log.d("TAG", "setupUI:allLocked ::2")
                     val stillLocked =
                         GlobalManager.door1State.value == DoorState.Locked && GlobalManager.door2State.value == DoorState.Locked && GlobalManager.door3State.value == DoorState.Locked
                     if (stillLocked) {
                         // Handle the case where all doors are still locked
-                        parentFragmentManager.popBackStack()
+                        Log.d("TAG", "setupUI:allLocked ::3")
+                        requireActivity().onBackPressed()
                     }
                 }
             }
@@ -283,19 +308,19 @@ class BoxControlFragment : Fragment() {
             when (it) {
                 "door1" -> {
                     Log.d("DoorsActivity", "Received new door value: door1")
-                    com?.sendHex(door1Command)
+                    com.sendHex(door1Command)
                     viewModel.unlockDoor1()
                 }
 
                 "door2" -> {
                     Log.d("DoorsActivity", "Received new door value: door2")
-                    com?.sendHex(door2Command)
+                    com.sendHex(door2Command)
                     viewModel.unlockDoor2()
                 }
 
                 "door3" -> {
                     Log.d("DoorsActivity", "Received new door value: door3")
-                    com?.sendHex(door3Command)
+                    com.sendHex(door3Command)
                     viewModel.unlockDoor3()
                 }
             }
@@ -309,6 +334,7 @@ class BoxControlFragment : Fragment() {
         state: DoorState,
         ltDoor: LottieAnimationView,
     ) {
+        Log.d("TAG", "doorStateChanged: is calling")
         when (state) {
             DoorState.Locked -> {
                 ltDoor.playAnimations(DoorState.Locked)
@@ -349,11 +375,10 @@ class BoxControlFragment : Fragment() {
 
 
     inner class SerialControl : SerialHelper() {
-        var tempListener: ((ComBean) -> Unit)? = null
         override fun onDataReceived(ComRecData: ComBean) {
-            tempListener?.invoke(ComRecData)
             val statusByte = ComRecData.bRec?.get(1) ?: return
             val statusInt = statusByte.toInt() and 0xFF
+//            Log.d("TAG", "onDataReceived:status $statusInt ")
             viewModel.updateDoorStateFromStatusByte(statusInt)
         }
     }

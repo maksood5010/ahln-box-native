@@ -1,0 +1,116 @@
+{
+  "project_info": {
+    "project_number": "696717718104",
+    "project_id": "ahlnowner-eaf04",
+    "storage_bucket": "ahlnowner-eaf04.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:696717718104:android:b9d7a0f17985e0b1a1902d",
+        "android_client_info": {
+          "package_name": "com.ahlanapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "696717718104-25viviv23s79k70v22eokk9fkvbvj194.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ahlanapp",
+            "certificate_hash": "b06e59792e38d7e8888d2bcc361542197a4e9190"
+          }
+        },
+        {
+          "client_id": "696717718104-koh8as64bcctopvevcam3t7r53p3d0ph.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ahlanapp",
+            "certificate_hash": "3785437a08d703650b60cc446aaa030180843f9e"
+          }
+        },
+        {
+          "client_id": "696717718104-m594chuuhuk2q5mc1i93ebsk1ddca20d.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ahlanapp",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "696717718104-ceht9v68fimluldukuflsdv84piuaueh.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWa5I2d_WtFsN26Zf6VGJZh1uGE2NNJjs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "696717718104-ceht9v68fimluldukuflsdv84piuaueh.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "696717718104-t9k9fgu0bpq8e1bufrv0g9pq6g8gu85u.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "org.gaztec1.ahlanapp",
+                "app_store_id": "6479874039"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:696717718104:android:b42a96ed076a3f39a1902d",
+        "android_client_info": {
+          "package_name": "com.dubdev.ahln"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "696717718104-k2q483qvjcthths8v8v9uuouvfb1o0ee.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.dubdev.ahln",
+            "certificate_hash": "99ebf5f3aaed1bddb704b5004cec23f826b680b6"
+          }
+        },
+        {
+          "client_id": "696717718104-ceht9v68fimluldukuflsdv84piuaueh.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWa5I2d_WtFsN26Zf6VGJZh1uGE2NNJjs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "696717718104-ceht9v68fimluldukuflsdv84piuaueh.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "696717718104-t9k9fgu0bpq8e1bufrv0g9pq6g8gu85u.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "org.gaztec1.ahlanapp",
+                "app_store_id": "6479874039"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
