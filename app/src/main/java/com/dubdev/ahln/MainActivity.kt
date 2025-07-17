@@ -23,7 +23,6 @@ import android.os.Looper
 import android.util.Base64
 import android.util.Log
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.View
 import android.view.ViewGroup
@@ -87,8 +86,6 @@ import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttToken
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
-import java.util.Timer
-import java.util.TimerTask
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListener,
@@ -557,24 +554,81 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             startService(serviceIntent)
             bindService(serviceIntent, serviceConnection, BIND_AUTO_CREATE)
         }
-//        initSerialPort()
+        lifecycleScope.launch {
+            initSerialPort()
+        }
 //        resetInactivityTimer()
     }
 
-//    var statusInt:Int? =null
-//    var onDataCame:Boolean = false
-//    inner class SerialControl : SerialHelper() {
-//        override fun onDataReceived(ComRecData: ComBean) {
-//            val statusByte = ComRecData.bRec?.get(1) ?: return
-//            statusInt = statusByte.toInt() and 0xFF
-//            onDataCame = true
-//            Log.d(TAG, "onDataReceived: ")
-//        }
-//    }
-//    private fun initSerialPort() {
-//        startRepeatingTaskWithTimer()
+        var statusInt:Int? =null
+    var onDataCame:Boolean = false
+    inner class SerialControl : SerialHelper() {
+        override fun onDataReceived(ComRecData: ComBean) {
+            val statusByte = ComRecData.bRec?.get(1) ?: return
+            statusInt = statusByte.toInt() and 0xFF
+            onDataCame = true
+            Log.d(TAG, "onDataReceived: ")
+        }
+    }
+    var com: SerialControl? = null
+    var door1Command = "fb01010032fefeffcdbf"
+    var door2Command = "fb01020032fefdffcdbf"
+    var door3Command = "fb01030032fefcffcdbf"
 
-//    }
+    private val handler = Handler(Looper.getMainLooper())
+    private val sendHexRunnable: Runnable = object : Runnable {
+        override fun run() {
+            com?.sendHex("f200ff2f") // Send your hex command
+            handler.postDelayed(this, 250) // Repeat every 250 milli
+        }
+    }
+
+
+    private fun closeComPort(ComPort: SerialHelper?) {
+
+        handler.removeCallbacks(sendHexRunnable)
+        if (ComPort != null) {
+            ComPort.close()
+        }
+
+    }
+
+    private fun openComPort(ComPort: SerialHelper?) {
+        lifecycleScope.launch {
+            try {
+                ComPort?.open()
+                Log.i("TAG", "Serial Port Opened: ")
+                handler.postDelayed(sendHexRunnable, 500)
+            } catch (e: Exception) {
+                e.printStackTrace()
+//                Toast.makeText(
+//                    ,
+//                    "Failed to open serial port: ${e.message}",
+//                    Toast.LENGTH_SHORT
+//                ).show()
+            }
+        }
+    }
+    private suspend fun initSerialPort() {
+        val allPorts = SerialPortFinder().allDevicesPath
+        for(it in allPorts) {
+            Log.d(TAG, "initSerialPort: Checking port: $it")
+            com = SerialControl().apply {
+                setPort(it)
+                setBaudRate(GlobalManager.baudRate)
+            }
+            openComPort(com)
+            delay(3000)
+            if (onDataCame){
+                Log.d(TAG, "initSerialPort: found the port $it")
+                GlobalManager.port = it
+                closeComPort(com)
+                break
+            }
+            closeComPort(com)
+        }
+    }
+
 //    fun startRepeatingTaskWithTimer() {
 //        val allPorts = SerialPortFinder().allDevicesPath
 //        var i=-1
@@ -622,7 +676,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 //    }
 
 
-
     fun foregroundServiceRunning(): Boolean {
         val activityManager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
         for (service in activityManager.getRunningServices(Int.MAX_VALUE)) {
@@ -656,7 +709,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     val myValue = requireArguments().getString("argKey")
     */
     fun replaceFragment(fragment: Fragment, back: Boolean = true) {
-        try{
+        try {
             hideKeyboard()
             val transaction = supportFragmentManager.beginTransaction()
             Log.d(TAG, "replaceFragment: ${fragment.javaClass.simpleName}")
@@ -665,7 +718,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             }
             transaction.add(binding.fragmentContainerView.id, fragment)
             transaction.commit()
-        }catch (e:IllegalStateException){
+        } catch (e: IllegalStateException) {
             e.printStackTrace()
         }
     }
@@ -717,7 +770,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     override fun stopLiveStream() {
         callback.isLive = false
-        if(callback.isDelivery)return
+        if (callback.isDelivery) return
         if (GlobalManager.activeLiveUserIds.isEmpty()) {
             Log.d(TAG, "stopLiveStream: ")
             rtmpUSB?.stopPreview(uvcCamera)
@@ -799,15 +852,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
 
-//    inner class SerialControl : SerialHelper() {
-//        var tempListener: ((ComBean) -> Unit)? = null
-//        override fun onDataReceived(ComRecData: ComBean) {
-//            Log.d(TAG, "onDataReceived: is called ${ComRecData.bRec}")
-//            tempListener?.invoke(ComRecData)
-////            val statusByte = ComRecData.bRec?.get(1) ?: return
-////            val statusInt = statusByte.toInt() and 0xFF
-//        }
-//    }
 
     suspend fun checkSerialPort(path: String): Boolean = withContext(Dispatchers.IO) {
         val result = CompletableDeferred<Boolean>()
@@ -880,6 +924,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     override fun onDestroy() {
         super.onDestroy()
         internetListener.unregister()
+        closeComPort(com)
+
     }
 
     private var deliveryStreamJob: Job? = null
