@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.dubdev.ahln.BuildConfig
 import com.dubdev.ahln.MainActivity
 import com.dubdev.ahln.R
 import com.dubdev.ahln.fragments.BoxControlFragment
@@ -235,12 +236,9 @@ class MqttForegroundService : Service() {
                 val mqttTopic = Topics.mainTopic
                 subscribe("$mqttTopic/#")
                 dataUpdateListener?.mqttConnected(null)
-
-//                adbcommand("pm grant com.dubdev.ahln android.permission.RECORD_AUDIO")
-                adbcommand("pm grant com.dubdev.ahln android.permission.READ_MEDIA_AUDIO")
-                adbcommand("pm grant com.dubdev.ahln android.permission.READ_MEDIA_IMAGES")
-                adbcommand("pm grant com.dubdev.ahln android.permission.READ_MEDIA_VIDEO")
-                adbcommand("appops set com.dubdev.ahln MANAGE_EXTERNAL_STORAGE allow")
+                subscribe(Topics.updateSubscriber)
+                val message="OTA Installation Success: current version:${BuildConfig.VERSION_NAME}"
+                publish(Topics.updateSuccess,message)
             }
 
             override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {

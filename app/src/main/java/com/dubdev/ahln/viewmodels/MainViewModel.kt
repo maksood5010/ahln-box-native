@@ -1,6 +1,14 @@
 package com.dubdev.ahln.viewmodels
 
+import android.app.PendingIntent
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.util.Log
+import androidx.core.content.FileProvider
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -11,20 +19,24 @@ import com.dubdev.ahln.models.OtpCheckResponse
 import com.dubdev.ahln.models.OtpListResponse
 import com.dubdev.ahln.models.SetTabletResponse
 import com.dubdev.ahln.models.TrackingResponse
+import com.dubdev.ahln.ota.InstallResultReceiver
 import com.dubdev.ahln.repo.MqttRepository
 import com.dubdev.ahln.request.CreateOtpRequest
 import com.dubdev.ahln.request.OtpCheckRequest
 import com.dubdev.ahln.request.PinCheckRequest
-import com.dubdev.ahln.request.TrackingNumberRequest
 import com.dubdev.ahln.request.SetTabletRequest
+import com.dubdev.ahln.request.TrackingNumberRequest
 import com.dubdev.ahln.utils.Keys
+import com.dubdev.ahln.utils.MyDeviceAdminReceiver
 import com.dubdev.ahln.utils.PreferencesManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import javax.inject.Inject
 
 @HiltViewModel
@@ -188,5 +200,38 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
         }
     }
 
+    val downloadFinishedLiveData = SingleLiveEvent<File?>()
+
+    fun downloadApk(fileUrl: String, destinationFile: File) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val response = apiService.downloadApk(fileUrl)
+
+                if (response.isSuccessful && response.body() != null) {
+                    val body = response.body()!!
+                    val totalBytes = body.contentLength()
+                    Log.d(TAG, "downloadApk: totalBytes:: $totalBytes")
+
+                    val buffer = ByteArray(8 * 1024)
+                    var read: Int
+
+                    body.byteStream().use { input ->
+                        destinationFile.outputStream().use { output ->
+                            while (input.read(buffer).also { read = it } != -1) {
+                                output.write(buffer, 0, read)
+                            }
+                        }
+                    }
+                    Log.d(TAG, "downloadApk: finished")
+                    downloadFinishedLiveData.postValue(destinationFile)
+                } else {
+                    downloadFinishedLiveData.postValue(null)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                downloadFinishedLiveData.postValue(null)
+            }
+        }
+    }
 
 }

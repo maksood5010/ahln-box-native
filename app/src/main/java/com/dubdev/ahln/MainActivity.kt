@@ -4,6 +4,7 @@ import android.Manifest
 import android.Manifest.permission
 import android.annotation.SuppressLint
 import android.app.ActivityManager
+import android.app.Dialog
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
@@ -17,6 +18,7 @@ import android.graphics.YuvImage
 import android.hardware.usb.UsbDevice
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -30,6 +32,7 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.scale
@@ -42,6 +45,7 @@ import androidx.lifecycle.lifecycleScope
 import com.dubdev.ahln.android_serialport_api.SerialPortFinder
 import com.dubdev.ahln.databinding.ActivityMainBinding
 import com.dubdev.ahln.databinding.CustomSnackbarBinding
+import com.dubdev.ahln.databinding.DownloadDialogLayoutBinding
 import com.dubdev.ahln.fragments.AdminFragment
 import com.dubdev.ahln.fragments.BoxControlFragment
 import com.dubdev.ahln.fragments.BoxControlFragment.SerialControl
@@ -85,6 +89,7 @@ import net.ossrs.rtmp.ConnectCheckerRtmp
 import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttToken
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.nio.ByteBuffer
 
 @AndroidEntryPoint
@@ -138,7 +143,17 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
 
     private fun requestPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        adbcommand("pm grant com.dubdev.ahln android.permission.CAMERA")
+        adbcommand("appops set com.dubdev.ahln MANAGE_EXTERNAL_STORAGE allow")
+        adbcommand("pm grant com.dubdev.ahln android.permission.WRITE_EXTERNAL_STORAGE")
+        adbcommand("pm grant com.dubdev.ahln android.permission.RECORD_AUDIO")
+        adbcommand("pm grant com.dubdev.ahln android.permission.READ_MEDIA_AUDIO")
+        adbcommand("pm grant com.dubdev.ahln android.permission.READ_MEDIA_IMAGES")
+        adbcommand("pm grant com.dubdev.ahln android.permission.READ_MEDIA_VIDEO")
+        adbcommand("pm grant com.dubdev.ahln android.permission.POST_NOTIFICATIONS")
+
+        if (!checkPermissionGranted()) {
+            Log.d(TAG, "requestPermission: is Not Granted yet")
             requestPermissions(
                 arrayOf<String>(
                     Manifest.permission.RECORD_AUDIO,
@@ -146,7 +161,14 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                     Manifest.permission.WRITE_EXTERNAL_STORAGE
                 ), 200
             )
+        } else {
+            Log.d(TAG, "requestPermission: is Granted ")
+            initStreamCamera()
         }
+    }
+
+    private fun adbcommand(s: String) {
+        KioskUtil.adbCommand(s)
     }
 
 //    override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
@@ -394,12 +416,11 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         }
     }
 
-
     fun checkPermissionGranted(): Boolean {
-        val externalStoragePermission =
-            ContextCompat.checkSelfPermission(this, permission.RECORD_AUDIO)
-        val cameraPermission = ContextCompat.checkSelfPermission(this, permission.CAMERA)
-        return externalStoragePermission == PackageManager.PERMISSION_GRANTED && cameraPermission == PackageManager.PERMISSION_GRANTED
+        val permissions = arrayOf(Manifest.permission.CAMERA,Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        return permissions.all {
+            ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+        }
     }
 
     @SuppressLint("HardwareIds")
@@ -426,7 +447,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 //            insets
 //        }
 
-        KioskUtil.startKioskMode(this@MainActivity)
 
         val boxID = PreferencesManager.get<String>(Keys.BOX_ID)
 //        val boxID:String? = null
@@ -519,7 +539,39 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     private fun onMessageArrived(topic: String, message: String) {
 //        Log.d(TAG, "onMessageArrived: $topic $message")
 //        Toast.info(this, topic, message)
+        if (topic == Topics.updateAll) {
+            downloadApkFile(message)
+        } else if (topic == Topics.updateSingle) {
+            downloadApkFile(message)
+        }
 
+    }
+
+    private fun downloadApkFile(message: String) {
+
+
+        viewModel.downloadFinishedLiveData.observe(this) { file ->
+            dialogDownload?.dismiss()
+            if (file != null) {
+                installApk(file) // Your method to install APK
+            } else {
+                android.widget.Toast.makeText(
+                    this,
+                    "Download failed",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        val apkFile = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update.apk")
+        showProgressDialog()
+        viewModel.downloadApk(message, apkFile)
+
+    }
+
+    private fun installApk(file: File) {
+        Log.i(TAG, "installApk: path::${file.absolutePath}")
+        KioskUtil.install(this, file)
+//        MqttForegroundService.instance?.adbcommand("pm install -r ${file.absolutePath} && am start -n com.dubdev.ahln/.MainActivity")
     }
 
     fun showCustomSnackbar(message: String, success: Boolean = false) {
@@ -558,10 +610,12 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             initSerialPort()
         }
 //        resetInactivityTimer()
+        KioskUtil.startKioskMode(this@MainActivity)
     }
 
-        var statusInt:Int? =null
-    var onDataCame:Boolean = false
+    var statusInt: Int? = null
+    var onDataCame: Boolean = false
+
     inner class SerialControl : SerialHelper() {
         override fun onDataReceived(ComRecData: ComBean) {
             val statusByte = ComRecData.bRec?.get(1) ?: return
@@ -570,10 +624,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             Log.d(TAG, "onDataReceived: ")
         }
     }
+
     var com: SerialControl? = null
-    var door1Command = "fb01010032fefeffcdbf"
-    var door2Command = "fb01020032fefdffcdbf"
-    var door3Command = "fb01030032fefcffcdbf"
 
     private val handler = Handler(Looper.getMainLooper())
     private val sendHexRunnable: Runnable = object : Runnable {
@@ -609,9 +661,10 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             }
         }
     }
+
     private suspend fun initSerialPort() {
         val allPorts = SerialPortFinder().allDevicesPath
-        for(it in allPorts) {
+        for (it in allPorts) {
             Log.d(TAG, "initSerialPort: Checking port: $it")
             com = SerialControl().apply {
                 setPort(it)
@@ -619,7 +672,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             }
             openComPort(com)
             delay(3000)
-            if (onDataCame){
+            if (onDataCame) {
                 Log.d(TAG, "initSerialPort: found the port $it")
                 GlobalManager.port = it
                 closeComPort(com)
@@ -852,7 +905,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
 
-
     suspend fun checkSerialPort(path: String): Boolean = withContext(Dispatchers.IO) {
         val result = CompletableDeferred<Boolean>()
         var tempCom: SerialHelper? = null
@@ -959,6 +1011,36 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             rtmpUSB!!.startPreview(uvcCamera, width, height)
             uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
             callback.startProcessing()
+        }
+    }
+
+    val bindView: DownloadDialogLayoutBinding by lazy {
+        DownloadDialogLayoutBinding.inflate(
+            layoutInflater
+        )
+    }
+
+    private var dialogDownload: Dialog? = null
+
+
+    private var isDialogShowing = false
+
+    private fun setDialogDownload() {
+        dialogDownload = Dialog(this)
+        dialogDownload?.setContentView(bindView.root)
+        dialogDownload?.setCancelable(false)
+        dialogDownload?.window?.setFlags(
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        )
+
+    }
+
+    private fun showProgressDialog() {
+        if (dialogDownload == null) setDialogDownload()
+
+        if (dialogDownload != null && dialogDownload?.isShowing == false) {
+            dialogDownload?.show()
         }
     }
 

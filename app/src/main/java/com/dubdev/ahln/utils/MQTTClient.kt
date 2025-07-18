@@ -42,7 +42,7 @@ class MQTTClient(
         }
 
         override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
-            Log.d(this.javaClass.name, "Connection failure: ${exception.toString()}")
+            Log.d(this.javaClass.name, "Connection failed: ${exception.toString()}")
         }
     }
     private val defaultCbClient = object : MqttCallback {

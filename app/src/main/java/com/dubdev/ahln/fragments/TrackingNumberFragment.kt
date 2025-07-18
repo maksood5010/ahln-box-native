@@ -11,6 +11,7 @@ import com.dubdev.ahln.R
 import com.dubdev.ahln.databinding.FragmentTrackingNumberBinding
 import com.dubdev.ahln.request.TrackingNumberRequest
 import com.dubdev.ahln.utils.Keys
+import com.dubdev.ahln.utils.KioskUtil
 import com.dubdev.ahln.utils.PreferencesManager
 import com.dubdev.ahln.utils.Toast
 import com.dubdev.ahln.viewmodels.MainViewModel
@@ -37,6 +38,13 @@ class TrackingNumberFragment : Fragment() {
         }
         binding.btConfirm.setOnClickListener {
             val number= binding.etSL.text.toString()
+            if(number.equals("set_owner")){
+                KioskUtil.setDeviceOwner(requireActivity())
+                return@setOnClickListener
+            }else if(number.equals("remove_owner")){
+                KioskUtil.removeDeviceOwner(requireActivity())
+                return@setOnClickListener
+            }
             if(number.isNotEmpty()) {
                 val boxID = PreferencesManager.get<String>(Keys.BOX_ID) ?: return@setOnClickListener
                 viewModel.checkTrackingNumber(TrackingNumberRequest(number,boxID))

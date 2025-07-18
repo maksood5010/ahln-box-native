@@ -59,6 +59,24 @@ object Topics {
             val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
             return "ahlanOwner/${boxId}/box_control_command"
         }
+    val updateSubscriber: String
+        get() {
+            return "ahlanBox/update/#"
+        }
+    val updateAll: String
+        get() {
+            return "ahlanBox/update"
+        }
+    val updateSingle: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanBox/update/${boxId}"
+        }
+    val updateSuccess: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanBox/${boxId}/otaStatus"
+        }
     fun getLiveStream(userId:String): String {
             val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
             return "ahlanBox/ahlanBox_${boxId}/${userId}/liveStream"
