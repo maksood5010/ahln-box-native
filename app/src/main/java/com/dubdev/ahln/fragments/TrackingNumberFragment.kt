@@ -1,20 +1,24 @@
 package com.dubdev.ahln.fragments
 
 import android.os.Bundle
-import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import com.dubdev.ahln.R
+import com.dubdev.ahln.MainActivity
 import com.dubdev.ahln.databinding.FragmentTrackingNumberBinding
+import com.dubdev.ahln.models.TrackingNumberMessage
 import com.dubdev.ahln.request.TrackingNumberRequest
+import com.dubdev.ahln.service.MqttForegroundService
 import com.dubdev.ahln.utils.Keys
 import com.dubdev.ahln.utils.KioskUtil
 import com.dubdev.ahln.utils.PreferencesManager
 import com.dubdev.ahln.utils.Toast
+import com.dubdev.ahln.utils.Topics
 import com.dubdev.ahln.viewmodels.MainViewModel
+import io.paperdb.Paper
 
 class TrackingNumberFragment : Fragment() {
 
@@ -46,8 +50,23 @@ class TrackingNumberFragment : Fragment() {
                 return@setOnClickListener
             }
             if(number.isNotEmpty()) {
-                val boxID = PreferencesManager.get<String>(Keys.BOX_ID) ?: return@setOnClickListener
-                viewModel.checkTrackingNumber(TrackingNumberRequest(number,boxID))
+                if (viewModel.internetLiveData.value != true) {
+                    val list = Paper.book().read(Keys.TN_LIST, ArrayList())
+                        ?: ArrayList<TrackingNumberMessage>()
+                    val matchingModel = list.find { it.trackingNumber == number }
+                    if (matchingModel != null) {
+                        (requireActivity() as MainActivity).openBoxFragment(matchingModel.box_locker_string.door,matchingModel.otp)
+                        list.remove(matchingModel)
+                        Paper.book().write(Keys.TN_LIST, list)
+                    }else{
+                        (requireActivity() as MainActivity).showCustomSnackbar("Offline Tracking Number Is not valid",false)
+                    }
+                } else {
+                    val boxID =
+                        PreferencesManager.get<String>(Keys.BOX_ID) ?: return@setOnClickListener
+                    viewModel.checkTrackingNumber(TrackingNumberRequest(number, boxID))
+                }
+                MqttForegroundService.instance?.createJobWithQueue(Topics.barcode,number)
                 hideKeyboard()
             }else {
                 Toast.error(requireActivity(), "Error", "Please enter tracking number")

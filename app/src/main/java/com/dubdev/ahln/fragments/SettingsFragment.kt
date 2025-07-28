@@ -69,14 +69,18 @@ class SettingsFragment : Fragment() {
                 updatePinDisplay()
             }
         }
-
-
     }
 
     private fun submitPin(pin: String) {
-        if (pin=="4321"){
+        val adminPass = PreferencesManager.get<String>(Keys.ADMIN_PASS) ?: "4321"
+        currentPin.clear()
+        updatePinDisplay()
+        if (pin==adminPass){
             (requireActivity() as MainActivity).replaceFragment(AdminFragment(),true)
+        }else{
+            (requireActivity() as MainActivity).showCustomSnackbar("Incorrect Admin Password", false)
         }
+
     }
 
     private fun updatePinDisplay() {

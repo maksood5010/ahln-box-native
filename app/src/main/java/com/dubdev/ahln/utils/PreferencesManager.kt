@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import com.google.gson.GsonBuilder
+import kotlinx.coroutines.CoroutineScope
 
 object PreferencesManager {
     private const val PREFERENCES_FILE_NAME = "ahlan_box"
@@ -18,6 +19,9 @@ object PreferencesManager {
     }
 
 
+    fun remove(key: String){
+        preferences.edit().remove(key).apply()
+    }
     fun <T> put(`object`: T, key: String) {
         Log.i(TAG, " put key::  $key $`object`")
         //Convert object to JSON String.
@@ -35,5 +39,8 @@ object PreferencesManager {
 //        Log.i("TAG"," get::: $key $value")
         return GsonBuilder().create().fromJson(value, T::class.java)
     }
+
+
+
 
 }

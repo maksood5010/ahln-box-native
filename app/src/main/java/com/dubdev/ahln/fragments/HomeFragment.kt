@@ -1,26 +1,19 @@
 package com.dubdev.ahln.fragments
 
-import android.animation.Animator
-import android.graphics.drawable.Drawable
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.vectordrawable.graphics.drawable.Animatable2Compat
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.DataSource
-import com.bumptech.glide.load.engine.GlideException
-import com.bumptech.glide.load.resource.gif.GifDrawable
-import com.bumptech.glide.request.RequestListener
-import com.bumptech.glide.request.target.Target
 import com.dubdev.ahln.BuildConfig
 import com.dubdev.ahln.MainActivity
-import com.dubdev.ahln.R
 import com.dubdev.ahln.databinding.FragmentHomeBinding
+import com.dubdev.ahln.utils.Keys
+import com.dubdev.ahln.utils.PreferencesManager
 import com.dubdev.ahln.viewmodels.MainViewModel
 
 
@@ -47,17 +40,33 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.tvVersion?.text = "version: ${BuildConfig.VERSION_NAME}"
-// Launch the camera
+        val textWelcome = PreferencesManager.get<String>(Keys.WELCOME_MSG)?:"Welcome to Ahln Box"
+        binding.tvWelcome?.text = textWelcome
+//        binding.llMain?.setOnTouchListener { v, event ->
+//            Log.d("TAG", "onViewCreated: binding.llMain:setOnTouchListener")
+//            false
+//        }
+
+        viewModel.messageLiveData.observe(viewLifecycleOwner){
+            Log.d("TAG", "onViewCreated:messageLiveData $it ")
+            binding.tvWelcome?.text = it
+        }
+        viewModel.internetLiveData.observe(viewLifecycleOwner){
+            Log.d("HomeFragment", "onViewCreated: internetLiveData $it")
+            internetAvailable(it)
+        }
         binding.btnTracking.setOnClickListener {
             (requireActivity() as MainActivity).replaceFragment(TrackingNumberFragment(), true)
+            viewModel.anyButtonClick(it)
         }
         binding.btnOtp.setOnClickListener {
             (requireActivity() as MainActivity).replaceFragment(OtpFragment(), true)
+            viewModel.anyButtonClick(it)
 
         }
         binding.btnPin.setOnClickListener {
             (requireActivity() as MainActivity).replaceFragment(PinFragment(), true)
-
+            viewModel.anyButtonClick(it)
         }
         binding.ivSettings?.setOnClickListener {
             (requireActivity() as MainActivity).replaceFragment(SettingsFragment(), true)
@@ -66,6 +75,17 @@ class HomeFragment : Fragment() {
         binding.ivLiveStream?.setOnClickListener {
             (requireActivity() as MainActivity).handleButtonClick()
             playAnimation()
+        }
+        binding.ivWifiSettings?.setOnClickListener {
+            requireActivity().startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+        }
+    }
+    fun internetAvailable(isConnected:Boolean){
+        Log.d("internetAvailable", "internet : isConnected: $isConnected")
+        if (isConnected){
+            binding.ivWifiSettings?.visibility = View.GONE
+        }else{
+            binding.ivWifiSettings?.visibility = View.VISIBLE
         }
     }
 

@@ -9,8 +9,10 @@ import androidx.fragment.app.activityViewModels
 import com.dubdev.ahln.MainActivity
 import com.dubdev.ahln.databinding.FragmentPinBinding
 import com.dubdev.ahln.request.PinCheckRequest
+import com.dubdev.ahln.service.MqttForegroundService
 import com.dubdev.ahln.utils.Keys
 import com.dubdev.ahln.utils.PreferencesManager
+import com.dubdev.ahln.utils.Topics
 import com.dubdev.ahln.viewmodels.MainViewModel
 
 class PinFragment : Fragment() {
@@ -56,6 +58,7 @@ class PinFragment : Fragment() {
                         val boxID =
                             PreferencesManager.get<String>(Keys.BOX_ID) ?: return@setOnClickListener
                         viewModel.checkPin(PinCheckRequest(boxID,currentPin.toString()))
+                        MqttForegroundService.instance?.createJobWithQueue(Topics.pinCode,currentPin.toString())
                     }
                 }
             }

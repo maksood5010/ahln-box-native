@@ -279,6 +279,10 @@ class BoxControlFragment : Fragment() {
             }
         }
         val door = requireArguments().getString("door")
+        val pin = requireArguments().getString("pin")
+        if (pin!=null){
+            binding.tvPinOtp.text= "OTP : $pin"
+        }
         if (door != null) {
             openedFromPin = false
             Log.d("TAG", "onCreate: OnActivityResult the door is: $door")

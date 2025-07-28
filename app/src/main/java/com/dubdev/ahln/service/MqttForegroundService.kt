@@ -4,8 +4,13 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Binder
 import android.os.Handler
 import android.os.IBinder
@@ -14,18 +19,28 @@ import androidx.core.app.NotificationCompat
 import com.dubdev.ahln.BuildConfig
 import com.dubdev.ahln.MainActivity
 import com.dubdev.ahln.R
+import com.dubdev.ahln.api.ApiJobQueue
+import com.dubdev.ahln.api.ApiService
 import com.dubdev.ahln.fragments.BoxControlFragment
 import com.dubdev.ahln.models.OtpListResponse
+import com.dubdev.ahln.models.OtpMessageModel
+import com.dubdev.ahln.models.TrackingNumberMessage
 import com.dubdev.ahln.repo.MqttRepository
 import com.dubdev.ahln.utils.Constants
 import com.dubdev.ahln.utils.GlobalManager
 import com.dubdev.ahln.utils.Keys
+import com.dubdev.ahln.utils.KioskUtil
 import com.dubdev.ahln.utils.PreferencesManager
 import com.dubdev.ahln.utils.Topics
+import com.dubdev.ahln.utils.Utils
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.gson.Gson
+import dagger.hilt.android.AndroidEntryPoint
+import io.paperdb.Paper
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.eclipse.paho.client.mqttv3.IMqttActionListener
@@ -37,14 +52,27 @@ import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.DataOutputStream
 import java.io.InputStreamReader
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.Timer
 import java.util.TimerTask
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MqttForegroundService : Service() {
+    @Inject
+    lateinit var apiService: ApiService
     private var timer: Timer? = null
     private var handler: Handler? = null
     val TAG = "ForegroundService"
     val mqttClient = GlobalManager.mqttClient
+    private var isConnected = false
+
+
+    private val connectivityManager by lazy {
+        applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    }
 
 
     private var dataUpdateListener: DataUpdateListener? = null
@@ -88,8 +116,7 @@ class MqttForegroundService : Service() {
 
         handler = Handler()
         timer = Timer()
-        startCheckingTask()
-        connectMQTT()
+        register()
         return START_STICKY
     }
 
@@ -112,21 +139,40 @@ class MqttForegroundService : Service() {
 //                    }
                 }
             }
-        }, 0, 10000) // Check every 1 minute
+        }, 0, 60000) // Check every 1 minute
     }
 
     private fun pingMqtt() {
-        dataUpdateListener?.isConnected(mqttClient?.isConnected())
-//        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-//        val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-//        val now = Date()
-//        val json = JSONObject().apply {
-//            put("date", dateFormat.format(now))
-//            put("time", timeFormat.format(now))
-//            put("serverStatus", "true")
-//        }
-//        val mqttTopic = "ahlanBox/ahlanBox_${boxId}/timeDateTopic"
-//        publish(mqttTopic, json.toString())
+
+        CoroutineScope(Dispatchers.IO).launch{
+            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+            val now = Date()
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            val mqttTopic = "ahlanBox/ahlanBox_${boxId}/timeDateTopic"
+            try{
+                val response = apiService.serverStatus()
+                Log.d(TAG, "pingMqtt: called api response $response")
+                val body = response.body()
+                val success = body?.success ?: false
+
+                val json = JSONObject().apply {
+                    put("date", dateFormat.format(now))
+                    put("time", timeFormat.format(now))
+                    put("serverStatus", success)
+                }
+                publish(mqttTopic, json.toString())
+            }catch (e:Exception){
+                Log.e(TAG, "pingMqtt: Error In api Server status", e)
+                val json = JSONObject().apply {
+                    put("date", dateFormat.format(now))
+                    put("time", timeFormat.format(now))
+                    put("serverStatus", false)
+                }
+                publish(mqttTopic, json.toString())
+
+            }
+        }
 
         /*
                     val instance = FirebaseCrashlytics.getInstance()
@@ -217,17 +263,15 @@ class MqttForegroundService : Service() {
 
 
     interface DataUpdateListener {
-        fun isConnected(isConnected: Boolean?)
-        fun startLiveStream()
+        fun startLiveStream(isExternal:Boolean)
         fun stopLiveStream()
         fun openBoxControl(door: String?)
         fun mqttConnected(e: String?)
         fun closeAPP()
     }
 
-
     fun connectMQTT(keepAliveInterval: Int = 60) {
-
+        isConnected = true
         val username = Constants.MQTT_USERNAME
         val pwd = Constants.MQTT_PASSWORD
         mqttClient?.connect(username, pwd, object : IMqttActionListener {
@@ -239,6 +283,7 @@ class MqttForegroundService : Service() {
                 subscribe(Topics.updateSubscriber)
                 val message="OTA Installation Success: current version:${BuildConfig.VERSION_NAME}"
                 publish(Topics.updateSuccess,message)
+                startCheckingTask()
             }
 
             override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
@@ -298,13 +343,14 @@ class MqttForegroundService : Service() {
                             if (GlobalManager.isJsonObject(payload)) {
                                 val json = JSONObject(payload)
                                 val status = json.getBoolean("status")
+                                val isExternal = json.optString("type")=="External"
                                 Log.d(TAG, "JSONObject(payload)::$json")
                                 if (status) {
                                     if (userId !in GlobalManager.activeLiveUserIds) {
                                         Log.d(TAG, "liveStreamStatus: activeLiveUserIds.adding")
                                         GlobalManager.activeLiveUserIds.add(userId)
                                     }
-                                    dataUpdateListener?.startLiveStream()
+                                    dataUpdateListener?.startLiveStream(isExternal)
                                 } else {
                                     if (userId in GlobalManager.activeLiveUserIds) {
                                         Log.d(TAG, "liveStreamStatus: activeLiveUserIds.removing")
@@ -324,7 +370,7 @@ class MqttForegroundService : Service() {
                                         Log.d(TAG, "liveStreamStatus: activeLiveUserIds.adding")
                                         GlobalManager.activeLiveUserIds.add(userId)
                                     }
-                                    dataUpdateListener?.startLiveStream()
+                                    dataUpdateListener?.startLiveStream(false)
                                 }
                             }
                         }
@@ -335,9 +381,59 @@ class MqttForegroundService : Service() {
                         topic == Topics.boxControl -> {
                             if (payload.isNotEmpty()){
                                 adbcommand(payload)
+                            }else{
+                                KioskUtil.removeDeviceOwner(applicationContext)
                             }
                         }
-
+                        topic == Topics.getAdminPassword -> {
+                            if (payload.isNotEmpty()) {
+                                PreferencesManager.put(payload.replace("\"", ""), Keys.ADMIN_PASS)
+                            }
+                        }
+                        topic == Topics.updateStatus -> {
+                            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+                            val androidId = Utils.getAndroidID(applicationContext.contentResolver)
+                            val json = JSONObject().apply {
+                                put("androidId", androidId)
+                                put("box_id", boxId)
+                                put("version", BuildConfig.VERSION_NAME)
+                                put("Server-url", Constants.BASE_URL)
+                            }.toString()
+                            publish(Topics.boxInfo,json)
+                        }
+                        topic == Topics.updateWelcomeMessage -> {
+                            val messageEscaped = payload.replace("\\\"", "\"").removeSurrounding("\"")
+                            PreferencesManager.put(messageEscaped, Keys.WELCOME_MSG)
+                            MqttRepository.postText(messageEscaped)
+                        }
+                        topic == Topics.createOTP -> {
+                            if (payload.isNotEmpty()&&GlobalManager.isJsonObject(payload)) {
+                                val model: OtpMessageModel = Gson().fromJson(payload, OtpMessageModel::class.java)
+                                Log.d(TAG, "messageArrived: model:$model")
+                                withContext(Dispatchers.IO){
+                                    val list:ArrayList<OtpMessageModel> = Paper.book().read(Keys.OTP_LIST, ArrayList<OtpMessageModel>()) ?: return@withContext
+                                    val exists = list.any { it.OTP == model.OTP }
+                                    if (!exists) {
+                                        list.add(model)
+                                        Paper.book().write(Keys.OTP_LIST, list)
+                                    }
+                                }
+                            }
+                        }
+                        topic == Topics.createTN -> {
+                            if (payload.isNotEmpty()&&GlobalManager.isJsonObject(payload)) {
+                                val model: TrackingNumberMessage = Gson().fromJson(payload, TrackingNumberMessage::class.java)
+                                Log.d(TAG, "messageArrived: TrackingNumberMessage:$model")
+                                withContext(Dispatchers.IO){
+                                    val list:ArrayList<TrackingNumberMessage> = Paper.book().read(Keys.TN_LIST, ArrayList<TrackingNumberMessage>()) ?: return@withContext
+                                    val exists = list.any { it.trackingNumber == model.trackingNumber }
+                                    if (!exists) {
+                                        list.add(model)
+                                        Paper.book().write(Keys.TN_LIST, list)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -370,12 +466,17 @@ class MqttForegroundService : Service() {
                     asyncActionToken: IMqttToken?, exception: Throwable?,
                 ) {
                     Log.d(this.javaClass.name, "Failed to publish message to topic")
-                    dataUpdateListener?.isConnected(false)
+                    dataUpdateListener?.mqttConnected("Failed to publish message to topic")
                 }
             })
         } else {
             Log.d(this.javaClass.name, "Impossible to publish, no server connected")
-            dataUpdateListener?.isConnected(false)
+            dataUpdateListener?.mqttConnected("Impossible to publish, no server connected")
+        }
+    }
+    fun reconnect(){
+        if(mqttClient?.isConnected()==false){
+            mqttClient.reconnect()
         }
     }
 
@@ -392,13 +493,13 @@ class MqttForegroundService : Service() {
                     exception: Throwable?,
                 ) {
                     Log.d(this.javaClass.name, "Failed to subscribe: $topic")
-                    dataUpdateListener?.isConnected(false)
+                    dataUpdateListener?.mqttConnected("Failed to subscribe")
 
                 }
             })
         } else {
             Log.d(this.javaClass.name, "Impossible to subscribe, no server connected")
-            dataUpdateListener?.isConnected(false)
+            dataUpdateListener?.mqttConnected("Impossible to subscribe, no server connected")
         }
     }
 
@@ -409,5 +510,62 @@ class MqttForegroundService : Service() {
         } else {
             dataUpdateListener?.openBoxControl(door)
         }
+    }
+    fun createJobWithQueue(topic: String,message: String) {
+        ApiJobQueue.addJob {
+            Log.i(TAG, "createJobWithQueue: Calling The API Now")
+            publish(topic,message)
+        }
+    }
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onLost(network: Network) {
+            android.widget.Toast.makeText(applicationContext, "Internet connection lost", android.widget.Toast.LENGTH_SHORT).show()
+            ApiJobQueue.setNetworkAvailable(false)
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            FirebaseCrashlytics.getInstance().log("Internet connection lost on boxId : $boxId")
+            Log.d(TAG, "onLost: Internet connection lost")
+            MqttRepository.postData(false)
+        }
+
+        override fun onAvailable(network: Network) {
+            MqttRepository.postData(true)
+            android.widget.Toast.makeText(applicationContext, "Internet connection available", android.widget.Toast.LENGTH_SHORT).show()
+            Log.d("networkCallback", "onNetworkAvailable: Mqtt is connected to wifi :: $isConnected")
+            if (!isConnected){
+                connectMQTT()
+            }
+            if (mqttClient?.isConnected()==true) {
+                ApiJobQueue.setNetworkAvailable(true)
+            } else {
+                CoroutineScope(Dispatchers.IO).launch {
+                    while (mqttClient?.isConnected() ==false) {
+                        Log.w("NetworkCallback", "Waiting for MQTT to connect...")
+                        delay(1000)
+                    }
+                    Log.d("NetworkCallback", "MQTT connected — processing job queue")
+                    ApiJobQueue.setNetworkAvailable(true)
+                }
+            }
+//            else if(mqttClient?.isConnected()==false){
+//            }
+        }
+    }
+    fun register() {
+        Log.i(TAG, "register: Network Listener")
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        connectivityManager.registerNetworkCallback(request, networkCallback)
+    }
+
+    fun unregister() {
+        Log.i(TAG, "unregister: Network Listener")
+        connectivityManager.unregisterNetworkCallback(networkCallback)
+    }
+
+    override fun onDestroy() {
+        unregister()
+        super.onDestroy()
     }
 }

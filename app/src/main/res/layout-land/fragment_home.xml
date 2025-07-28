@@ -6,43 +6,64 @@
     android:layout_height="match_parent"
     android:background="@color/background"
     android:focusable="true"
+    android:id="@+id/llMain"
     android:clickable="true"
     android:orientation="vertical"
     tools:context=".fragments.HomeFragment">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="100dp"
+        android:layout_height="72dp"
         android:background="@color/background_lite"
         android:orientation="horizontal">
 
-        <ImageView
-            android:layout_width="86dp"
-            android:layout_height="86dp"
+        <!--        <ImageView-->
+        <!--            android:id="@+id/ivLiveStream"-->
+        <!--            android:layout_width="72dp"-->
+        <!--            android:layout_height="72dp"-->
+        <!--            android:layout_gravity="center_vertical"-->
+        <!--            android:layout_margin="8dp"-->
+        <!--            android:padding="18dp"-->
+        <!--            android:src="@drawable/notification" />-->
+        <com.airbnb.lottie.LottieAnimationView
+            android:id="@+id/ivLiveStream"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
             android:layout_gravity="center_vertical"
             android:layout_margin="8dp"
-            android:padding="18dp"
-            android:src="@drawable/notification" />
+            android:padding="4dp"
+            app:lottie_fileName="notification.json" />
 
         <TextView
+            android:id="@+id/tvWelcome"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
             android:layout_weight="1"
             android:gravity="center"
             android:text="@string/welcome_to_ahln_box"
-            android:textSize="30sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
         <ImageView
-            android:layout_width="86dp"
-            android:layout_height="86dp"
+            android:id="@+id/ivWifiSettings"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_gravity="center_vertical"
+            android:padding="18dp"
+            android:src="@drawable/ic_network_error"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <ImageView
+            android:id="@+id/ivSettings"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
             android:layout_gravity="center_vertical"
             android:layout_margin="8dp"
             android:padding="18dp"
             android:src="@drawable/settings" />
     </LinearLayout>
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -104,6 +125,7 @@
             app:layout_constraintHorizontal_bias="0.5"
             app:layout_constraintStart_toStartOf="@id/btnOtp"
             app:layout_constraintTop_toBottomOf="@+id/btnOtp" />
+
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

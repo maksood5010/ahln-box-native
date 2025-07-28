@@ -21,6 +21,10 @@ object GlobalManager {
 
     var port = "/dev/ttyS2"
     var baudRate = "115200"
+
+
+    val rtspUrl = "rtsp://admin:Hikvision@192.168.1.70/Streaming/Channels/101"
+
     fun isJsonObject(message: String): Boolean {
         return message.trim().startsWith("{") && message.trim().endsWith("}")
     }

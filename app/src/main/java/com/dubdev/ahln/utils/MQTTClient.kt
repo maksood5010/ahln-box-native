@@ -140,7 +140,9 @@ class MQTTClient(
     }
 
     fun reconnect() {
-        mqttClient.reconnect()
+        if(!mqttClient.isConnected) {
+            mqttClient.reconnect()
+        }
     }
 
     fun subscribe(

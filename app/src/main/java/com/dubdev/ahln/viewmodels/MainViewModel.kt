@@ -1,42 +1,39 @@
 package com.dubdev.ahln.viewmodels
 
-import android.app.PendingIntent
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageInstaller
-import android.content.pm.PackageManager
 import android.util.Log
-import androidx.core.content.FileProvider
+import android.view.View
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dubdev.ahln.api.ApiJobQueue
 import com.dubdev.ahln.api.ApiService
 import com.dubdev.ahln.api.SingleLiveEvent
 import com.dubdev.ahln.models.OtpCheckResponse
 import com.dubdev.ahln.models.OtpListResponse
+import com.dubdev.ahln.models.OtpMessageModel
 import com.dubdev.ahln.models.SetTabletResponse
 import com.dubdev.ahln.models.TrackingResponse
-import com.dubdev.ahln.ota.InstallResultReceiver
 import com.dubdev.ahln.repo.MqttRepository
+import com.dubdev.ahln.request.BoxImageRequest
 import com.dubdev.ahln.request.CreateOtpRequest
 import com.dubdev.ahln.request.OtpCheckRequest
 import com.dubdev.ahln.request.PinCheckRequest
 import com.dubdev.ahln.request.SetTabletRequest
 import com.dubdev.ahln.request.TrackingNumberRequest
 import com.dubdev.ahln.utils.Keys
-import com.dubdev.ahln.utils.MyDeviceAdminReceiver
 import com.dubdev.ahln.utils.PreferencesManager
+import com.dubdev.ahln.utils.Utils
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.paperdb.Paper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
 import javax.inject.Inject
 
 @HiltViewModel
@@ -44,15 +41,26 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
 
     val TAG = this.javaClass.simpleName
     val mqttMessages: LiveData<Pair<String, String>> = MqttRepository.mqttMessageLiveData
+    val internetLiveData: LiveData<Boolean> = MqttRepository.internetLiveData
+    val messageLiveData: LiveData<String> = MqttRepository.messageLiveData
     val tabletResponse = MutableLiveData<SetTabletResponse>()
     val checkTrackingNumResponse = SingleLiveEvent<TrackingResponse>()
     val checkOtpCodeResponse = SingleLiveEvent<OtpCheckResponse?>()
     val checkPinCodeResponse = SingleLiveEvent<String?>()
+    val sentImageResponse = SingleLiveEvent<Boolean?>()
+    val sentImageClick = SingleLiveEvent<View?>()
     val otpListResponse = SingleLiveEvent<OtpListResponse>()
     val onApiError = SingleLiveEvent<String?>()
+    val downloadFinishedLiveData = SingleLiveEvent<File?>()
+
+
 
     //apiService.setTablet(SetTabletRequest("",""))
     fun setTablet(request: SetTabletRequest) {
+        if (internetLiveData.value != true){
+            onApiError.postValue("Internet is Not available")
+            return
+        }
         viewModelScope.launch {
             try {
                 val response = apiService.setTablet(request)
@@ -60,7 +68,7 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
                     val body = response.body()
                     if (body?.success == true) {
                         tabletResponse.postValue(body.data)
-                    }else if (body!=null){
+                    } else if (body != null) {
                         onApiError.postValue(body.message)
                     }
                 } else {
@@ -78,7 +86,12 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
             }
         }
     }
+
     fun createOtp() {
+        if (internetLiveData.value != true){
+            onApiError.postValue("Internet is Not available")
+            return
+        }
         viewModelScope.launch {
             try {
                 val boxID = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
@@ -87,7 +100,7 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
                     val body = response.body()
                     if (body?.success == true) {
                         otpListResponse.postValue(body.data)
-                    }else if (body!=null){
+                    } else if (body != null) {
                         onApiError.postValue(body.message)
                     }
                 } else {
@@ -105,7 +118,12 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
             }
         }
     }
+
     fun checkTrackingNumber(request: TrackingNumberRequest) {
+        if (internetLiveData.value != true){
+            onApiError.postValue("Internet is Not available")
+            return
+        }
         viewModelScope.launch {
             try {
                 val response = apiService.checkTrackingNumber(request)
@@ -134,7 +152,12 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
             }
         }
     }
+
     fun checkOTP(request: OtpCheckRequest) {
+        if (internetLiveData.value != true){
+            onApiError.postValue("Internet is Not available")
+            return
+        }
         viewModelScope.launch {
             try {
                 val response = apiService.checkOtp(request)
@@ -167,7 +190,12 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
             }
         }
     }
+
     fun checkPin(request: PinCheckRequest) {
+        if (internetLiveData.value != true){
+            onApiError.postValue("Internet is Not available")
+            return
+        }
         viewModelScope.launch {
             try {
                 val response = apiService.checkPin(request)
@@ -200,9 +228,31 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
         }
     }
 
-    val downloadFinishedLiveData = SingleLiveEvent<File?>()
+    fun sendThumbnail(image: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val boxID = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+                val response = withTimeoutOrNull(60000) {
+                    apiService.boxImage(BoxImageRequest(boxID, image))
+                }
+                Log.d(TAG, "sendThumbnail: response $response")
+            } catch (e: Exception) {
+                Log.d(TAG, "API Call: caught exception: ${e.localizedMessage}")
+            }
+
+        }
+    }
+
+    fun anyButtonClick(view: View) {
+        sentImageClick.postValue(view)
+    }
+
 
     fun downloadApk(fileUrl: String, destinationFile: File) {
+        if (internetLiveData.value != true){
+            onApiError.postValue("Internet is Not available")
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val response = apiService.downloadApk(fileUrl)
@@ -234,4 +284,13 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
         }
     }
 
+    inline fun <reified T> getList(key: String): ArrayList<T> {
+        return Paper.book().read(key, ArrayList<T>()) ?: ArrayList()
+    }
+
+    fun <T> putList(key: String, list: ArrayList<T>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            Paper.book().write(key, list)
+        }
+    }
 }

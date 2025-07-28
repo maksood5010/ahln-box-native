@@ -1,7 +1,6 @@
 package com.dubdev.ahln
 
 import android.Manifest
-import android.Manifest.permission
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.Dialog
@@ -16,7 +15,7 @@ import android.graphics.ImageFormat
 import android.graphics.Rect
 import android.graphics.YuvImage
 import android.hardware.usb.UsbDevice
-import android.os.Build
+import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
@@ -25,22 +24,26 @@ import android.os.Looper
 import android.util.Base64
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.appcompat.app.AlertDialog
+import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.scale
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.get
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.fragment.app.findFragment
 import androidx.lifecycle.lifecycleScope
 import com.dubdev.ahln.android_serialport_api.SerialPortFinder
 import com.dubdev.ahln.databinding.ActivityMainBinding
@@ -48,7 +51,6 @@ import com.dubdev.ahln.databinding.CustomSnackbarBinding
 import com.dubdev.ahln.databinding.DownloadDialogLayoutBinding
 import com.dubdev.ahln.fragments.AdminFragment
 import com.dubdev.ahln.fragments.BoxControlFragment
-import com.dubdev.ahln.fragments.BoxControlFragment.SerialControl
 import com.dubdev.ahln.fragments.HomeFragment
 import com.dubdev.ahln.fragments.SetupBoxFragment
 import com.dubdev.ahln.ndk.ComBean
@@ -59,7 +61,6 @@ import com.dubdev.ahln.usbcamUtils.RtmpUSB
 import com.dubdev.ahln.utils.Constants
 import com.dubdev.ahln.utils.GlobalManager
 import com.dubdev.ahln.utils.GlobalManager.mqttClient
-import com.dubdev.ahln.utils.InternetConnectionListener
 import com.dubdev.ahln.utils.Keys
 import com.dubdev.ahln.utils.KioskUtil
 import com.dubdev.ahln.utils.MQTTClient
@@ -91,14 +92,26 @@ import org.eclipse.paho.client.mqttv3.IMqttToken
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
+import androidx.core.net.toUri
+import com.dubdev.ahln.MainActivity.callback.publish
+import com.dubdev.ahln.models.TrackingNumberMessage
+import com.dubdev.ahln.video.ExoPlayerFrameExtractor
+import dagger.hilt.android.UnstableApi
+import io.paperdb.Paper
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListener,
     ConnectCheckerRtmp, SurfaceHolder.Callback {
     private val viewModel: MainViewModel by viewModels()
-    val internetListener: InternetConnectionListener by lazy {
-        InternetConnectionListener(this)
+
+
+    val extractor by lazy {
+        ExoPlayerFrameExtractor(this, intervalMs = 100, binding.playerView)
     }
+
+    //    val internetListener: InternetConnectionListener by lazy {
+//        InternetConnectionListener(this)
+//    }
     val TAG = this.javaClass.simpleName
     var foregroundService: MqttForegroundService? = null
 
@@ -197,6 +210,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     var onDeviceConnectListener: OnDeviceConnectListener = object : OnDeviceConnectListener {
         override fun onAttach(device: UsbDevice?) {
+            Log.d(TAG, "onAttach: is calling")
             if (usbMonitor != null && device != null) {
                 if (!usbMonitor!!.hasPermission(device)) usbMonitor!!.requestPermission(device)
                 else {
@@ -236,6 +250,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
         override fun onConnect(device: UsbDevice, ctrlBlock: UsbControlBlock, createNew: Boolean) {
             try {
+                Log.d(TAG, "onConnect: is called")
                 val camera = UVCCamera()
                 camera.open(ctrlBlock)
                 try {
@@ -274,6 +289,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         private val frameChannel = Channel<ByteBuffer>(capacity = 2)
         var isLive: Boolean = false
         var isDelivery: Boolean = false
+        var isDeliveryImageSent: Boolean = false
 
         override fun onFrame(frame: ByteBuffer?) {
             val now = System.currentTimeMillis()
@@ -288,15 +304,20 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
         fun stopProcessing() {
             Log.d("TAG", "stopProcessing: ")
+            isDeliveryImageSent = false
         }
 
-        fun startProcessing() {
+        fun startProcessing(mainActivity: MainActivity) {
             CoroutineScope(Dispatchers.Default).launch {
                 for (frame in frameChannel) {
                     val base64Frame = compressAndEncodeFrame(frame, width, height)
                     if (base64Frame != null) {
                         withContext(Dispatchers.IO) {
                             sendFrameToMqtt(base64Frame)
+                            if (!isDeliveryImageSent && isDelivery) {
+                                mainActivity.viewModel.sendThumbnail(base64Frame)
+                                isDeliveryImageSent = true
+                            }
                         }
                     } else {
                         Log.e("TAG", "compressAndEncodeFrame() returned null")
@@ -377,7 +398,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
     private fun initStreamCamera() {
-
+        Log.d(TAG, "initStreamCamera: is called")
         try {
             rtmpUSB = RtmpUSB(binding.surfaceView, this)
             usbMonitor = USBMonitor(this, onDeviceConnectListener)
@@ -417,7 +438,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
     fun checkPermissionGranted(): Boolean {
-        val permissions = arrayOf(Manifest.permission.CAMERA,Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        val permissions =
+            arrayOf(Manifest.permission.CAMERA, Manifest.permission.WRITE_EXTERNAL_STORAGE)
         return permissions.all {
             ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
         }
@@ -438,7 +460,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
             view.onApplyWindowInsets(windowInsets)
         }
-        internetListener.register()
 
 
 //        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
@@ -449,11 +470,11 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
 
         val boxID = PreferencesManager.get<String>(Keys.BOX_ID)
+        Log.d(TAG, "onCreate: boxID $boxID")
 //        val boxID:String? = null
-        if (boxID == null) {
+        if (boxID == null || boxID == "") {
             replaceFragment(SetupBoxFragment(), false)
         } else {
-            Log.d(TAG, "onCreate: boxID :: $boxID")
             replaceFragment(HomeFragment(), false)
             initUI()
         }
@@ -510,7 +531,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                 PreferencesManager.put(it.box_id, Keys.BOX_ID)
                 Toast.success(this, "Success", "Tablet Registered Successfully")
                 viewModel.createOtp()
-                replaceFragment(HomeFragment(), true)
+                replaceFragment(HomeFragment(), false)
                 initUI()
             } else {
                 Toast.error(this, "Error", "Something Went Wrong")
@@ -520,7 +541,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             Log.d(TAG, "onCreate:checkTrackingNumResponse: $it ")
             if (it.box_locker_string != null) {
                 Toast.success(this, "Success", "Tracking Number Verified")
-                openBoxFragment(it.box_locker_string.door)
+                openBoxFragment(it.box_locker_string.door, it.pin)
             } else {
                 Toast.error(this, "Error", "Something Went Wrong")
             }
@@ -532,6 +553,10 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         viewModel.mqttMessages.observe(this) { pair ->
 //            Log.d("MainActivity", "Received MQTT topic: ${pair.first} Mqtt Message: ${pair.second}")
             onMessageArrived(pair.first, pair.second)
+        }
+        viewModel.sentImageClick.observe(this) {
+            Log.d(TAG, "setObservers: sentImageClick ")
+            handleButtonClick()
         }
 
     }
@@ -584,7 +609,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
         val snackbar = Snackbar.make(parent, "", Snackbar.LENGTH_LONG)
         val snackbarView = snackbar.view
-        snackbar.setDuration(4000)
+        snackbar.setDuration(3000)
         snackbarView.setBackgroundColor(Color.TRANSPARENT)
         snackbarView.setPadding(0, 0, 0, 0)
         snackbarView.layoutParams = ViewGroup.LayoutParams(
@@ -595,6 +620,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
 
+    @OptIn(UnstableApi::class)
     private fun initUI() {
         val clientID = PreferencesManager.get<String>(Keys.BOX_ID) ?: return
         FirebaseCrashlytics.getInstance().setUserId(clientID)
@@ -609,9 +635,37 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         lifecycleScope.launch {
             initSerialPort()
         }
+        KioskUtil.setDeviceOwner(this@MainActivity)
 //        resetInactivityTimer()
-        KioskUtil.startKioskMode(this@MainActivity)
+//        internetListener.register()
+
     }
+
+    private fun startLiveExternal() {
+        extractor.startFrameExtraction(
+            "rtsp://admin:Hikvision@192.168.1.70/Streaming/Channels/101",
+            object : ExoPlayerFrameExtractor.ExoFrameCallback {
+                override fun onFrameReady(frame: String?) {
+                    frame?.let{
+                        GlobalManager.activeLiveUserIds.forEach {
+                            publish(Topics.getLiveStream(it), frame)
+                        }
+                    }
+                }
+
+                override fun onError(error: String) {
+                    Log.e("MQTTStream", error)
+                    extractor.stopFrameExtraction()
+                }
+
+                override fun onPlayerReady() {
+                    Log.d("MQTTStream", "Player ready!")
+                }
+            }
+        )
+
+    }
+
 
     var statusInt: Int? = null
     var onDataCame: Boolean = false
@@ -740,13 +794,14 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         return false
     }
 
-    fun openBoxFragment(door: String?) {
+    fun openBoxFragment(door: String?, pin: String? = null) {
         if (BoxControlFragment.isRunning) {
             BoxControlFragment.updateDoor(door)
         } else {
             val boxControlFragment = BoxControlFragment().apply {
                 arguments = Bundle().apply {
                     putString("door", door)
+                    putString("pin", pin)
                 }
             }
             replaceFragment(boxControlFragment, true)
@@ -784,10 +839,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
 
-    override fun isConnected(isConnected: Boolean?) {
-//        Log.i(TAG, "onDataUpdated: Checking Mqtt is isConnected : $isConnected")
-    }
-
     override fun mqttConnected(error: String?) {
         lifecycleScope.launch {
             withContext(Dispatchers.Main) {
@@ -795,7 +846,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                     Toast.success(this@MainActivity, "Mqtt", "Mqtt Connection Successful")
                 } else {
                     Toast.error(this@MainActivity, "Mqtt", error)
-
                 }
             }
         }
@@ -805,8 +855,17 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 //        finishAffinity()
     }
 
-    override fun startLiveStream() {
+    override fun startLiveStream(isExternal: Boolean) {
+        if (isExternal) {
+            startLiveExternal()
+            return
+        }
         if (uvcCamera == null) {
+//            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+//            val instance = FirebaseCrashlytics.getInstance()
+//            instance.log("Camera Not Found On : $boxId")
+//            instance.recordException(Exception("UVC Camera is null on box ID: $boxId"))
+            Log.d(TAG, "startLiveStream: uvcCamera == null")
             initStreamCamera()
             return
         }
@@ -817,11 +876,14 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         if (GlobalManager.activeLiveUserIds.isNotEmpty()) {
             rtmpUSB!!.startPreview(uvcCamera, width, height)
             uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
-            callback.startProcessing()
+            callback.startProcessing(this@MainActivity)
         }
     }
 
     override fun stopLiveStream() {
+
+        extractor.stopFrameExtraction()
+
         callback.isLive = false
         if (callback.isDelivery) return
         if (GlobalManager.activeLiveUserIds.isEmpty()) {
@@ -848,6 +910,10 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val focusedView = currentFocus
+        if (focusedView is EditText) {
+            return super.dispatchKeyEvent(event)
+        }
         if (event.action == KeyEvent.ACTION_UP) {
             val unicode = event.unicodeChar
             val char = unicode.toChar()
@@ -857,7 +923,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                 debounceHandler?.removeCallbacks(debounceRunnable)
                 debounceHandler = Handler(Looper.getMainLooper())
                 debounceHandler?.postDelayed(debounceRunnable, debounceDelay)
-                return true
+                return super.dispatchKeyEvent(event)
             } else if (char == '\n') {
                 debounceHandler?.removeCallbacks(debounceRunnable)
                 val barcode = barcodeBuffer.toString()
@@ -865,7 +931,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                 val serverStatus = getServerStatus()
                 Log.d(TAG, "calling : handleScannedBarcode from dispatchKeyEvent")
                 handleScannedBarcode(barcode, serverStatus)
-                return true
+                return super.dispatchKeyEvent(event)
             }
         }
         return super.dispatchKeyEvent(event)
@@ -895,12 +961,25 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         Log.d("Scanner", "Scanned: ${barcode.replace(Regex("[,;:=]"), "")}")
         val boxID = PreferencesManager.get<String>(Keys.BOX_ID) ?: return
 //        resetInactivityTimer()
-        viewModel.checkTrackingNumber(
-            TrackingNumberRequest(
-                barcode.replace(Regex("[,;:=]"), ""),
-                boxID
+        if (viewModel.internetLiveData.value == true) {
+            viewModel.checkTrackingNumber(
+                TrackingNumberRequest(
+                    barcode.replace(Regex("[,;:=]"), ""),
+                    boxID
+                )
             )
-        )
+        }else{
+            val list = Paper.book().read(Keys.TN_LIST, ArrayList())
+                ?: ArrayList<TrackingNumberMessage>()
+            val matchingModel = list.find { it.trackingNumber == barcode }
+            if (matchingModel != null) {
+                openBoxFragment(matchingModel.box_locker_string.door,matchingModel.otp)
+                list.remove(matchingModel)
+                Paper.book().write(Keys.TN_LIST, list)
+            }else{
+                showCustomSnackbar("Offline Tracking Number Is not valid",false)
+            }
+        }
         // Process scanned barcode
     }
 
@@ -975,7 +1054,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     override fun onDestroy() {
         super.onDestroy()
-        internetListener.unregister()
+//        internetListener.unregister()
         closeComPort(com)
 
     }
@@ -1010,7 +1089,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             callback.isDelivery = true
             rtmpUSB!!.startPreview(uvcCamera, width, height)
             uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
-            callback.startProcessing()
+            callback.startProcessing(this@MainActivity)
         }
     }
 

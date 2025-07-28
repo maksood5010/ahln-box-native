@@ -17,11 +17,18 @@
         app:isFlipVertical="false"
         app:keepAspectRatio="true"
         app:numFilters="1" />
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/playerView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:show_buffering="when_playing"
+        app:surface_type="texture_view"
+        app:use_controller="false" />
+
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/fragmentContainerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"/>
-
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

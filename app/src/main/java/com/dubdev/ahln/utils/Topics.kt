@@ -42,6 +42,22 @@ object Topics {
             val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
             return "ahlanBox/ahlanBox_$boxId/offlineOtp"
         }
+    val OTPCode: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanBox/ahlanBox_$boxId/OTPCode"
+        }
+    val pinCode: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanBox/ahlanBox_$boxId/pinCode"
+        }
+
+    val barcode: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanBox/ahlanBox_$boxId/barcode"
+        }
 
     val mainTopic: String
         get() {
@@ -67,6 +83,15 @@ object Topics {
         get() {
             return "ahlanBox/update"
         }
+    val updateStatus: String
+        get() {
+            return "ahlanBox/update/status"
+        }
+    val boxInfo: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanBox/ahlanBox_${boxId}/boxInfo"
+        }
     val updateSingle: String
         get() {
             val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
@@ -77,6 +102,37 @@ object Topics {
             val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
             return "ahlanBox/${boxId}/otaStatus"
         }
+
+    val getAdminPassword: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanOwner/${boxId}/AdminPassword"
+        }
+
+    val createOTP: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanOwner/${boxId}/createOTP"
+        }
+    val createTN: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanOwner/${boxId}/createTN"
+        }
+    val updateWelcomeMessage: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanOwner/${boxId}/updateWelcomeMessage"
+        }
+
+    /**
+     * ahlanBox/ahlanBox_${boxId}/OTPCode
+     * ahlanBox/ahlanBox_${boxId}/pinCode
+     * ahlanBox/ahlanBox_${boxId}/barcode
+     * */
+
+
+
     fun getLiveStream(userId:String): String {
             val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
             return "ahlanBox/ahlanBox_${boxId}/${userId}/liveStream"

@@ -1,6 +1,7 @@
 package com.dubdev.ahln.utils
 
 import android.app.Activity
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.app.admin.DevicePolicyManager
 import android.content.ActivityNotFoundException
@@ -22,6 +23,7 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.InputStreamReader
+import kotlin.system.exitProcess
 
 class KioskUtil {
     companion object {
@@ -32,8 +34,23 @@ class KioskUtil {
         }
         fun removeDeviceOwner(context: Activity){
             //dpm remove-active-admin com.dubdev.ahln/.utils.MyDeviceAdminReceiver
-            adbCommand("dpm remove-active-admin com.dubdev.ahln/.utils.MyDeviceAdminReceiver")
+//            adbCommand("dpm remove-active-admin com.dubdev.ahln/.utils.MyDeviceAdminReceiver")
+            Log.d(TAG, "removeDeviceOwner: context: Activity")
+            val devicePolicyManager =
+                context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            val myDeviceAdmin = ComponentName(context, MyDeviceAdminReceiver::class.java)
+            if (devicePolicyManager.isDeviceOwnerApp(context.packageName)){
+                devicePolicyManager.clearDeviceOwnerApp(context.packageName)
+            }
             stopKioskMode(context)
+        }
+        fun removeDeviceOwner(context: Context){
+            Log.d(TAG, "removeDeviceOwner: context: Context")
+            val devicePolicyManager =
+                context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            if (devicePolicyManager.isDeviceOwnerApp(context.packageName)){
+                devicePolicyManager.clearDeviceOwnerApp(context.packageName)
+            }
         }
         fun startKioskMode(context: Activity) {
             val devicePolicyManager =
@@ -41,7 +58,6 @@ class KioskUtil {
             val myDeviceAdmin = ComponentName(context, MyDeviceAdminReceiver::class.java)
 
 //            if (devicePolicyManager.isAdminActive(myDeviceAdmin)) {
-//
 //                Log.d("TAG", "startKioskMode: context.startLockTask")
 //                context.startLockTask()
 //            } else {
@@ -149,80 +165,26 @@ class KioskUtil {
 //                installApkSilently(context,file)
             }
         }
+        fun restartApp(context: Context) {
+            val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
 
-        fun installApkSilently(context: Context,file: File) {
-            try {
-                val devicePolicyManager = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-                val componentName = ComponentName(context, MyDeviceAdminReceiver::class.java)
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
 
-                // Method 2: Using PackageInstaller for silent installation
-                val packageInstaller = context.packageManager.packageInstaller
-                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmManager.set(
+                AlarmManager.RTC,
+                System.currentTimeMillis() + 100,
+                pendingIntent
+            )
 
-                // Set silent installation flags
-                params.setInstallReason(PackageManager.INSTALL_REASON_DEVICE_SETUP)
-
-                val sessionId = packageInstaller.createSession(params)
-                val session = packageInstaller.openSession(sessionId)
-
-                // Copy APK to session
-                val inputStream = FileInputStream(file)
-                val outputStream = session.openWrite("package", 0, file.length())
-
-                inputStream.use { input ->
-                    outputStream.use { output ->
-                        input.copyTo(output)
-                    }
-                }
-
-                // Create intent for installation result
-                val intent = Intent(context, InstallResultReceiver::class.java)
-                val pendingIntent = PendingIntent.getBroadcast(
-                    context,
-                    0,
-                    intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-
-                // Commit the session
-                session.commit(pendingIntent.intentSender)
-                session.close()
-
-                Log.i(TAG, "APK installation initiated silently")
-
-            } catch (e: Exception) {
-                Log.e(TAG, "Silent installation failed: ${e.message}")
-                e.printStackTrace()
-
-                // Final fallback: Launch install intent
-                launchInstallIntent(context,file)
-            }
+            exitProcess(0)
         }
-
-        private fun launchInstallIntent(context: Context,file: File) {
-            try {
-                val apkUri = FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    file
-                )
-
-                val intent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(apkUri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-
-                context.startActivity(intent)
-                Log.i(TAG, "Launched install intent as fallback")
-
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to launch install intent: ${e.message}")
-                e.printStackTrace()
-            }
-        }
-
-
         fun adbCommand(command: String): String? {
             Log.d(TAG, "adbCommand: $command")
             var process: Process? = null
