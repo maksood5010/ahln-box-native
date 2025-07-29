@@ -10,6 +10,9 @@ object Keys {
     const val OFFLINE_OTP = "OFFLINE_OTP"
     const val OTP_LIST = "OTP_LIST"
     const val TN_LIST = "TN_LIST"
+    const val NUMBER_OF_LOCKERS = "NUMBER_OF_LOCKERS"
+
+    const val LOCKER_PORT = "LOCKER_PORT"
 
 
 }

@@ -7,7 +7,7 @@ import android.content.Intent
 class MyDeviceAdminReceiver : DeviceAdminReceiver() {
     override fun onEnabled(context: Context, intent: Intent) {
         //pm install -r /storage/emulated/0/Android/data/com.dubdev.ahln/files/Download/update.apk && am start -n com.dubdev.ahln/.MainActivity
-        android.widget.Toast.makeText(context, "Device Admin Enabled", android.widget.Toast.LENGTH_SHORT).show()
+//        android.widget.Toast.makeText(context, "Device Admin Enabled", android.widget.Toast.LENGTH_SHORT).show()
         super.onEnabled(context, intent)
     }
 

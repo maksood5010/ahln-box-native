@@ -34,6 +34,7 @@ class ExoPlayerFrameExtractor(
 ) {
     private var player: ExoPlayer? = null
     private var frameJob: Job? = null
+    private var extractorJob: Job? = null
 
     interface ExoFrameCallback {
         fun onFrameReady(frame: String?)
@@ -45,7 +46,7 @@ class ExoPlayerFrameExtractor(
         // Create hidden PlayerView
         Log.d(TAG, "startFrameExtraction: calling")
         // Initialize ExoPlayer
-        CoroutineScope(Dispatchers.Main).launch {
+        extractorJob= CoroutineScope(Dispatchers.Main).launch {
             player = ExoPlayer.Builder(context).build().also { exoPlayer ->
 
                 exoPlayer.addListener(object : Player.Listener {
@@ -59,6 +60,7 @@ class ExoPlayerFrameExtractor(
 
                     override fun onPlayerError(error: PlaybackException) {
                         callback.onError("ExoPlayer error: ${error.message}")
+                        stopFrameExtraction()
                     }
 
                     override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -101,11 +103,14 @@ class ExoPlayerFrameExtractor(
 
     fun stopFrameExtraction() {
         Log.d(TAG, "stopFrameExtraction: calling")
+        extractorJob?.cancel()
         frameJob?.cancel()
         CoroutineScope(Dispatchers.Main).launch {
+            player?.stop()
             player?.release()
+            player = null
+            playerView.player= null
         }
-        player = null
     }
 
     private fun compressAndEncodeFrame(frame: Bitmap): String? {

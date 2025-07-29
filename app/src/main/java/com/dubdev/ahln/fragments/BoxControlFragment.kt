@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.airbnb.lottie.LottieAnimationView
 import com.dubdev.ahln.R
+import com.dubdev.ahln.databinding.FragmentBoxContol2Binding
 import com.dubdev.ahln.databinding.FragmentBoxControlBinding
 import com.dubdev.ahln.models.DoorState
 import com.dubdev.ahln.ndk.ComBean
@@ -52,6 +53,7 @@ class BoxControlFragment : Fragment() {
     var door2Command = "fb01020032fefdffcdbf"
     var door3Command = "fb01030032fefcffcdbf"
     var openedFromPin = false
+    val numberOfLockers = GlobalManager.numberOfLockers
 
     private val handler = Handler(Looper.getMainLooper())
     private val sendHexRunnable: Runnable = object : Runnable {
@@ -62,6 +64,9 @@ class BoxControlFragment : Fragment() {
     }
     val binding: FragmentBoxControlBinding by lazy {
         FragmentBoxControlBinding.inflate(layoutInflater)
+    }
+    val binding2Door: FragmentBoxContol2Binding by lazy {
+        FragmentBoxContol2Binding.inflate(layoutInflater)
     }
 
     override fun onDestroy() {
@@ -95,7 +100,13 @@ class BoxControlFragment : Fragment() {
         savedInstanceState: Bundle?,
     ): View? {
         // Inflate the layout for this fragment
-        return binding.root
+        return when (numberOfLockers) {
+//            1 -> binding2Door.root
+            2 -> binding2Door.root
+            3 -> binding.root
+//            4 -> binding.root // egypt box
+            else -> binding.root
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -134,9 +145,35 @@ class BoxControlFragment : Fragment() {
                 MqttForegroundService.instance?.publish(Topics.doorAction, json)
             }
         }
+        binding2Door.btnDoor1.setOnClickListener {
+            if (openedFromPin) {
+                com.sendHex(door1Command)
+                viewModel.unlockDoor1()
+                val json = JSONObject().apply {
+                    put("door", "door1")
+                    put("hex", door1Command)
+                    put("statu", "door1 is unlocked")
+                }.toString()
+                MqttForegroundService.instance?.publish(Topics.doorAction, json)
+            }
+        }
 
 
         binding.btnDoor2.setOnClickListener {
+            if (openedFromPin) {
+                viewModel.unlockDoor2()
+                com.sendHex(door2Command)
+                val json = JSONObject().apply {
+                    put("door", "door2")
+                    put("hex", door2Command)
+                    put("statu", "door2 is unlocked")
+                }.toString()
+                MqttForegroundService.instance?.publish(Topics.doorAction, json)
+
+            }
+        }
+
+        binding2Door.btnDoor3.setOnClickListener {
             if (openedFromPin) {
                 viewModel.unlockDoor2()
                 com.sendHex(door2Command)
@@ -165,6 +202,9 @@ class BoxControlFragment : Fragment() {
         binding.ivBack.setOnClickListener {
             requireActivity().onBackPressed()
         }
+        binding2Door.ivBack.setOnClickListener {
+            requireActivity().onBackPressed()
+        }
         val anyDoorUnlocked = combine(
             GlobalManager.door1State, GlobalManager.door2State, GlobalManager.door3State
         ) { state1, state2, state3 ->
@@ -179,6 +219,9 @@ class BoxControlFragment : Fragment() {
             anyDoorUnlocked.collect { isUnlocked ->
                 binding.ivBack.isEnabled = !isUnlocked
                 binding.ivBack.alpha = if (isUnlocked) 0.5f else 1.0f
+
+                binding2Door.ivBack.isEnabled = !isUnlocked
+                binding2Door.ivBack.alpha = if (isUnlocked) 0.5f else 1.0f
             }
         }
         lifecycleScope.launch {
@@ -186,8 +229,20 @@ class BoxControlFragment : Fragment() {
             var lastDoor2State: DoorState = DoorState.Locked
             var lastDoor3State: DoorState = DoorState.Locked
             var lastAllDoorState: String = "FF"
+            var lastAllDoorImageState: Int = R.drawable.c_c_c
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // Launch multiple coroutines inside repeatOnLifecycle
+                launch {
+                    viewModel.allDoorImageState.collect { img ->
+                        if (lastAllDoorImageState!=img){
+                            Log.d("BoxControlFragment", "changing the image Now: ")
+                            lastAllDoorImageState =img
+                            withContext(Dispatchers.Main){
+                                binding.doorImage.setImageResource(img)
+                            }
+                        }
+                    }
+                }
                 launch {
                     viewModel.allDoorState.collect { state ->
                         if (lastAllDoorState != state) {
@@ -198,6 +253,26 @@ class BoxControlFragment : Fragment() {
                             lastAllDoorState = state
                             MqttForegroundService.instance?.publish(Topics.doorAction, state)
                             MqttForegroundService.instance?.publish(Topics.doorLocaked, state)
+                            if (numberOfLockers==2){
+                                when (state) {
+                                    "FF" -> {//no door
+                                        binding2Door.btnDoor1.setBackgroundResource(R.drawable.light_slice_1)
+                                        binding2Door.btnDoor3.setBackgroundResource(R.drawable.light_slice_3)
+                                    }
+                                    "FE"->{//door 1
+                                        binding2Door.btnDoor1.setBackgroundResource(R.drawable.light_slice_1_open)
+                                        binding2Door.btnDoor3.setBackgroundResource(R.drawable.light_slice_3)
+                                    }
+                                    "FB"->{//door 2
+                                        binding2Door.btnDoor1.setBackgroundResource(R.drawable.light_slice_1)
+                                        binding2Door.btnDoor3.setBackgroundResource(R.drawable.light_slice_3_open)
+                                    }
+                                    "FA"->{//Door 1 and 2 are opened
+                                        binding2Door.btnDoor1.setBackgroundResource(R.drawable.light_slice_1_open)
+                                        binding2Door.btnDoor3.setBackgroundResource(R.drawable.light_slice_3_open)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -208,12 +283,16 @@ class BoxControlFragment : Fragment() {
                         )
                         if (state != lastDoor1State) {
                             lastDoor1State = state
-                            doorStateChanged(state, binding.ltDoor1)
-                            if (state == DoorState.Opened) {
-                                binding.btnDoor1.setImageResource(R.drawable.slice_open_1)
-                            } else if (state == DoorState.Locked) {
-                                binding.btnDoor1.setImageResource(R.drawable.slice_1)
+                            var ltDoor= binding.ltDoor1
+                            if (numberOfLockers==2){
+                                ltDoor= binding2Door.ltDoor1
                             }
+                            doorStateChanged(state, ltDoor)
+//                            if (state == DoorState.Opened) {
+//                                binding.btnDoor1.setImageResource(R.drawable.slice_open_1)
+//                            } else if (state == DoorState.Locked) {
+//                                binding.btnDoor1.setImageResource(R.drawable.slice_1)
+//                            }
                         }
                     }
                 }
@@ -224,12 +303,17 @@ class BoxControlFragment : Fragment() {
                         )
                         if (state != lastDoor2State) {
                             lastDoor2State = state
-                            doorStateChanged(state, binding.ltDoor2)
-                            if (state == DoorState.Opened) {
-                                binding.btnDoor2.setImageResource(R.drawable.slice_open_2)
-                            } else if (state == DoorState.Locked) {
-                                binding.btnDoor2.setImageResource(R.drawable.slice_2)
+
+                            var ltDoor= binding.ltDoor2
+                            if (numberOfLockers==2){
+                                ltDoor= binding2Door.ltDoor2
                             }
+                            doorStateChanged(state, ltDoor)
+//                            if (state == DoorState.Opened) {
+//                                binding.btnDoor2.setImageResource(R.drawable.slice_open_2)
+//                            } else if (state == DoorState.Locked) {
+//                                binding.btnDoor2.setImageResource(R.drawable.slice_2)
+//                            }
                         }
 
                     }
@@ -240,11 +324,11 @@ class BoxControlFragment : Fragment() {
                             lastDoor3State = state
                             Log.d("TAG", "onCreate: door3State is: $state")
                             doorStateChanged(state, binding.ltDoor3)
-                            if (state == DoorState.Opened) {
-                                binding.btnDoor3.setImageResource(R.drawable.slice_open_3)
-                            } else if (state == DoorState.Locked) {
-                                binding.btnDoor3.setImageResource(R.drawable.slice_3)
-                            }
+//                            if (state == DoorState.Opened) {
+//                                binding.btnDoor3.setImageResource(R.drawable.slice_open_3)
+//                            } else if (state == DoorState.Locked) {
+//                                binding.btnDoor3.setImageResource(R.drawable.slice_3)
+//                            }
                         }
                     }
                 }

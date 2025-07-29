@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    xmlns:tools="http://schemas.android.com/tools"
     android:background="@color/background"
-    android:focusable="true"
     android:clickable="true"
+    android:focusable="true"
     android:orientation="vertical">
 
 
@@ -41,89 +41,124 @@
     </FrameLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/constraintlayout"
-        android:layout_width="0dp"
-        android:layout_margin="50dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:orientation="vertical"
-        android:padding="24dp"
+        android:id="@+id/doorLayout"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/llToolbar">
+        app:layout_constraintTop_toBottomOf="@id/llToolbar">
 
-
+        <!-- Background Image -->
         <ImageView
-            android:id="@+id/btnDoor1"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:src="@drawable/slice_1"
-
+            android:id="@+id/doorImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:src="@drawable/c_c_c"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <com.airbnb.lottie.LottieAnimationView
-            android:id="@+id/ltDoor1"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            app:layout_constraintBottom_toBottomOf="@id/btnDoor1"
-            app:layout_constraintEnd_toEndOf="@id/btnDoor1"
-            app:layout_constraintStart_toStartOf="@id/btnDoor1"
-            app:layout_constraintTop_toTopOf="@id/btnDoor1"
-            app:lottie_fileName="lottie.json" />
 
-        <ImageView
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/verticalOne"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.21" />
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/verticalTwo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.81" />
+        <!-- Horizontal Guidelines for Doors -->
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/horizontalOne"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.06" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/horizontalTwo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.23" />
+
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/horizontalThree"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.51" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/horizontalFour"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.78" />
+
+        <!-- Unlock Button for Top Door -->
+
+        <FrameLayout
+            android:id="@+id/btnDoor1"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            app:layout_constraintBottom_toTopOf="@+id/horizontalTwo"
+            app:layout_constraintEnd_toEndOf="@id/verticalTwo"
+            app:layout_constraintStart_toStartOf="@id/verticalOne"
+            app:layout_constraintTop_toTopOf="@+id/horizontalOne">
+
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/ltDoor1"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center"
+                app:lottie_fileName="lottie.json" />
+
+        </FrameLayout>
+        <FrameLayout
             android:id="@+id/btnDoor2"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:src="@drawable/slice_2"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/btnDoor1" />
+            android:layout_height="0dp"
+            app:layout_constraintStart_toStartOf="@id/verticalOne"
+            app:layout_constraintEnd_toEndOf="@id/verticalTwo"
+            app:layout_constraintTop_toTopOf="@+id/horizontalTwo"
+            app:layout_constraintBottom_toTopOf="@+id/horizontalThree">
 
-        <com.airbnb.lottie.LottieAnimationView
-            android:id="@+id/ltDoor2"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            app:layout_constraintBottom_toBottomOf="@id/btnDoor2"
-            app:layout_constraintEnd_toEndOf="@id/btnDoor2"
-            app:layout_constraintStart_toStartOf="@id/btnDoor2"
-            app:layout_constraintTop_toTopOf="@id/btnDoor2"
-            app:lottie_fileName="lottie.json" />
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/ltDoor2"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center"
+                app:lottie_fileName="lottie.json" />
 
-        <ImageView
+        </FrameLayout>
+
+        <!-- Unlock Button for Middle Door -->
+
+        <FrameLayout
             android:id="@+id/btnDoor3"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:src="@drawable/slice_3"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/btnDoor2" />
+            android:layout_height="0dp"
+            app:layout_constraintStart_toStartOf="@id/verticalOne"
+            app:layout_constraintEnd_toEndOf="@id/verticalTwo"
+            app:layout_constraintTop_toTopOf="@+id/horizontalThree"
+            app:layout_constraintBottom_toTopOf="@+id/horizontalFour">
 
-        <com.airbnb.lottie.LottieAnimationView
-            android:id="@+id/ltDoor3"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            app:layout_constraintBottom_toBottomOf="@id/btnDoor3"
-            app:layout_constraintEnd_toEndOf="@id/btnDoor3"
-            app:layout_constraintStart_toStartOf="@id/btnDoor3"
-            app:layout_constraintTop_toTopOf="@id/btnDoor3"
-            app:lottie_fileName="lottie.json" />
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/ltDoor3"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center"
+                app:lottie_fileName="lottie.json" />
 
-        <ImageView
-            android:id="@+id/btnDoor4"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:src="@drawable/slice_4"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/btnDoor3" />
+        </FrameLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

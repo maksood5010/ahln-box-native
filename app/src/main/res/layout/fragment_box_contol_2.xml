@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical">
+
+
+    <FrameLayout
+        android:id="@+id/llToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:background="@color/background_lite"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:id="@+id/ivBack"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_gravity="center_vertical"
+            android:layout_margin="8dp"
+            android:padding="8dp"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            android:id="@+id/tvPinOtp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:textColor="@color/black"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/doorLayout"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/llToolbar">
+
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/verticalOne"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.40" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/verticalTwo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.60" />
+        <!-- Horizontal Guidelines for Doors -->
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/horizontalOne"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.03" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/horizontalTwo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.34" />
+
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/horizontalThree"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.5" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/horizontalFour"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.97" />
+
+        <!-- Unlock Button for Top Door -->
+
+        <FrameLayout
+            android:id="@+id/btnDoor1"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/light_slice_1"
+            app:layout_constraintBottom_toTopOf="@+id/horizontalTwo"
+            app:layout_constraintEnd_toEndOf="@id/verticalTwo"
+            app:layout_constraintStart_toStartOf="@id/verticalOne"
+            app:layout_constraintTop_toTopOf="@+id/horizontalOne">
+
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/ltDoor1"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center"
+                app:lottie_fileName="lottie.json" />
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/btnDoor2"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/light_slice_2"
+            app:layout_constraintBottom_toTopOf="@+id/horizontalThree"
+            app:layout_constraintEnd_toEndOf="@id/verticalTwo"
+            app:layout_constraintStart_toStartOf="@id/verticalOne"
+            app:layout_constraintTop_toTopOf="@+id/horizontalTwo">
+
+        </FrameLayout>
+
+        <!-- Unlock Button for Middle Door -->
+
+        <FrameLayout
+            android:id="@+id/btnDoor3"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/light_slice_3"
+            app:layout_constraintBottom_toTopOf="@+id/horizontalFour"
+            app:layout_constraintEnd_toEndOf="@id/verticalTwo"
+            app:layout_constraintStart_toStartOf="@id/verticalOne"
+            app:layout_constraintTop_toTopOf="@+id/horizontalThree">
+
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/ltDoor2"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center"
+                app:lottie_fileName="lottie.json" />
+
+        </FrameLayout>
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.5" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

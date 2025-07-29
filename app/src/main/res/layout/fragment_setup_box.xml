@@ -11,6 +11,8 @@
     android:background="@color/background"
     tools:context=".fragments.SetupBoxFragment">
 
+
+
     <ImageView
         android:id="@+id/logoImage"
         android:layout_width="350dp"

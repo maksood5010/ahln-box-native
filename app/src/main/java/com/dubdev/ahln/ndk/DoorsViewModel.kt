@@ -3,6 +3,7 @@ package com.dubdev.ahln.ndk
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dubdev.ahln.R
 import com.dubdev.ahln.models.DoorState
 import com.dubdev.ahln.utils.GlobalManager
 import com.dubdev.ahln.utils.GlobalManager.door1Job
@@ -20,6 +21,7 @@ class DoorsViewModel:ViewModel() {
     val door2State = GlobalManager.door2State
     val door3State = GlobalManager.door3State
     val allDoorState = GlobalManager.allDoorState
+    val allDoorImageState = GlobalManager.allDoorImageState
 
     fun unlockDoor1() {
         door1State.value =DoorState.Unlocked
@@ -92,6 +94,7 @@ class DoorsViewModel:ViewModel() {
                 lockIfOpened(door2State)
                 lockIfOpened(door3State)
                 allDoorState.value = "FF"
+                allDoorImageState.value = R.drawable.c_c_c
             }
             0xFE -> { // Door 1 Opened
                 Log.d("DoorStatus", "Only Door 1 is opened")
@@ -100,6 +103,7 @@ class DoorsViewModel:ViewModel() {
                 lockIfOpened(door2State)
                 lockIfOpened(door3State)
                 allDoorState.value = "FE"
+                allDoorImageState.value = R.drawable.o_c_c
             }
 
             0xFB -> { // Door 2 Opened
@@ -109,6 +113,7 @@ class DoorsViewModel:ViewModel() {
                 lockIfOpened(door1State)
                 lockIfOpened(door3State)
                 allDoorState.value = "FB"
+                allDoorImageState.value = R.drawable.c_o_c
             }
 
             0xEF -> { // Door 3 Opened
@@ -118,6 +123,7 @@ class DoorsViewModel:ViewModel() {
                 lockIfOpened(door1State)
                 lockIfOpened(door2State)
                 allDoorState.value = "EF"
+                allDoorImageState.value = R.drawable.c_c_o
             }
 
             0xFA -> {
@@ -128,6 +134,7 @@ class DoorsViewModel:ViewModel() {
                 door2State.value = DoorState.Opened
                 lockIfOpened(door3State)
                 allDoorState.value = "FA"
+                allDoorImageState.value = R.drawable.o_o_c
             }
 
             0xEE -> {
@@ -137,6 +144,7 @@ class DoorsViewModel:ViewModel() {
                 door3State.value = DoorState.Opened
                 lockIfOpened(door2State)
                 allDoorState.value = "EE"
+                allDoorImageState.value = R.drawable.o_c_o
             }
 
             0xEB -> {
@@ -146,6 +154,7 @@ class DoorsViewModel:ViewModel() {
                 door3State.value = DoorState.Opened
                 lockIfOpened(door1State)
                 allDoorState.value = "EB"
+                allDoorImageState.value = R.drawable.c_o_o
             }
 
             0xEA -> {
@@ -155,6 +164,7 @@ class DoorsViewModel:ViewModel() {
                 door2State.value = DoorState.Opened
                 door3State.value = DoorState.Opened
                 allDoorState.value = "EA"
+                allDoorImageState.value = R.drawable.o_o_o
             }
         }
     }

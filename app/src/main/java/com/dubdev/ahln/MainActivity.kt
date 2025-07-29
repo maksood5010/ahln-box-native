@@ -94,6 +94,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import androidx.core.net.toUri
 import com.dubdev.ahln.MainActivity.callback.publish
+import com.dubdev.ahln.models.OtpListResponse
 import com.dubdev.ahln.models.TrackingNumberMessage
 import com.dubdev.ahln.video.ExoPlayerFrameExtractor
 import dagger.hilt.android.UnstableApi
@@ -523,14 +524,13 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         viewModel.otpListResponse.observe(this) {
             Log.d(TAG, "setObservers: otpListResponse")
             PreferencesManager.put(it, Keys.OFFLINE_OTP)
-            Log.d(TAG, "setObservers: Offline OTPs saved successfull")
+            Log.d(TAG, "setObservers: Offline OTPs saved successful")
         }
         viewModel.tabletResponse.observe(this) {
             Log.d(TAG, "onCreate:tabletResponse: $it ")
             if (it != null) {
                 PreferencesManager.put(it.box_id, Keys.BOX_ID)
                 Toast.success(this, "Success", "Tablet Registered Successfully")
-                viewModel.createOtp()
                 replaceFragment(HomeFragment(), false)
                 initUI()
             } else {
@@ -558,7 +558,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             Log.d(TAG, "setObservers: sentImageClick ")
             handleButtonClick()
         }
-
     }
 
     private fun onMessageArrived(topic: String, message: String) {
@@ -633,9 +632,23 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             bindService(serviceIntent, serviceConnection, BIND_AUTO_CREATE)
         }
         lifecycleScope.launch {
-            initSerialPort()
+            val port = PreferencesManager.get<String>(Keys.LOCKER_PORT)
+            Log.d(TAG, "initUI: checking SerialPort with $port::${GlobalManager.port}")
+            if (port==null) {
+                initSerialPort()
+            }
         }
         KioskUtil.setDeviceOwner(this@MainActivity)
+        val numberOfLocker = PreferencesManager.get<Int>(Keys.NUMBER_OF_LOCKERS)
+        Log.d(TAG, "initUI: numberOfLocker $numberOfLocker")
+        if (numberOfLocker==null){
+            viewModel.getBoxType()
+        }
+
+        val otp= PreferencesManager.get<OtpListResponse>(Keys.OFFLINE_OTP)
+        if (otp==null){
+            viewModel.createOtp()
+        }
 //        resetInactivityTimer()
 //        internetListener.register()
 
@@ -643,19 +656,22 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     private fun startLiveExternal() {
         extractor.startFrameExtraction(
-            "rtsp://admin:Hikvision@192.168.1.70/Streaming/Channels/101",
+            GlobalManager.rtspUrl,
             object : ExoPlayerFrameExtractor.ExoFrameCallback {
                 override fun onFrameReady(frame: String?) {
-                    frame?.let{
-                        GlobalManager.activeLiveUserIds.forEach {
-                            publish(Topics.getLiveStream(it), frame)
+                    if (!callback.isLive){
+                        frame?.let {
+                            GlobalManager.activeLiveUserIds.forEach {
+                                publish(Topics.getLiveStream(it), frame)
+                            }
                         }
+                    }else{
+                        extractor.stopFrameExtraction()
                     }
                 }
 
                 override fun onError(error: String) {
                     Log.e("MQTTStream", error)
-                    extractor.stopFrameExtraction()
                 }
 
                 override fun onPlayerReady() {
@@ -728,7 +744,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             delay(3000)
             if (onDataCame) {
                 Log.d(TAG, "initSerialPort: found the port $it")
-                GlobalManager.port = it
+                PreferencesManager.put(it, Keys.LOCKER_PORT)
                 closeComPort(com)
                 break
             }
@@ -845,7 +861,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                 if (error == null) {
                     Toast.success(this@MainActivity, "Mqtt", "Mqtt Connection Successful")
                 } else {
-                    Toast.error(this@MainActivity, "Mqtt", error)
+                    Toast.error(this@MainActivity, "Error", error)
                 }
             }
         }

@@ -21,6 +21,7 @@ import com.dubdev.ahln.request.OtpCheckRequest
 import com.dubdev.ahln.request.PinCheckRequest
 import com.dubdev.ahln.request.SetTabletRequest
 import com.dubdev.ahln.request.TrackingNumberRequest
+import com.dubdev.ahln.utils.GlobalManager
 import com.dubdev.ahln.utils.Keys
 import com.dubdev.ahln.utils.PreferencesManager
 import com.dubdev.ahln.utils.Utils
@@ -57,10 +58,6 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
 
     //apiService.setTablet(SetTabletRequest("",""))
     fun setTablet(request: SetTabletRequest) {
-        if (internetLiveData.value != true){
-            onApiError.postValue("Internet is Not available")
-            return
-        }
         viewModelScope.launch {
             try {
                 val response = apiService.setTablet(request)
@@ -88,10 +85,6 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
     }
 
     fun createOtp() {
-        if (internetLiveData.value != true){
-            onApiError.postValue("Internet is Not available")
-            return
-        }
         viewModelScope.launch {
             try {
                 val boxID = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
@@ -102,6 +95,34 @@ class MainViewModel @Inject constructor(private val apiService: ApiService) : Vi
                         otpListResponse.postValue(body.data)
                     } else if (body != null) {
                         onApiError.postValue(body.message)
+                    }
+                } else {
+                    val errorBody = response.errorBody()?.string()
+                    val errorMessage = try {
+                        val errorJson = JSONObject(errorBody ?: "")
+                        errorJson.optString("message", "Unknown error")
+                    } catch (e: Exception) {
+                        "Unknown error"
+                    }
+                    onApiError.postValue(errorMessage)
+                }
+            } catch (e: Exception) {
+                onApiError.postValue(e.message)
+            }
+        }
+    }
+    fun getBoxType() {
+        viewModelScope.launch {
+            try {
+                val boxID = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+                val response = apiService.getBoxType(boxID)
+                if (response.isSuccessful) {
+                    response.body()?.string()?.let { jsonString ->
+                        val jsonObject = JSONObject(jsonString)
+                        val messageObj = jsonObject.getJSONObject("message")
+                        val numberOfLockers = messageObj.getInt("number_of_lockers")
+                        println("Lockers: $numberOfLockers")
+                        PreferencesManager.put(numberOfLockers, Keys.NUMBER_OF_LOCKERS)
                     }
                 } else {
                     val errorBody = response.errorBody()?.string()

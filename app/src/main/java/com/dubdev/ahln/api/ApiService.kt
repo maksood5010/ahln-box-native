@@ -19,12 +19,16 @@ import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.Part
+import retrofit2.http.Path
 import retrofit2.http.Streaming
 import retrofit2.http.Url
 
 interface ApiService {
     @GET("server-status")
     suspend fun serverStatus(): Response<ApiResponse<Any>>
+
+    @GET("box/get-box-type/{boxId}")
+    suspend fun getBoxType(@Path("boxId") boxId: String): Response<ResponseBody>
 
     @POST("box/set-tablet-id")
     suspend fun setTablet(@Body request: SetTabletRequest): Response<ApiResponse<SetTabletResponse>>

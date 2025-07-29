@@ -143,7 +143,10 @@ class MqttForegroundService : Service() {
     }
 
     private fun pingMqtt() {
-
+        if (!Utils.isInternetAvailable(applicationContext)) {
+            Log.d(TAG, "pingMqtt: No Internet Available")
+            return
+        }
         CoroutineScope(Dispatchers.IO).launch{
             val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
             val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
@@ -288,7 +291,7 @@ class MqttForegroundService : Service() {
 
             override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
                 Log.d(this.javaClass.name, "Connection failure: ${exception.toString()}")
-                dataUpdateListener?.mqttConnected("Connection failure: ${exception.toString()}")
+                dataUpdateListener?.mqttConnected("Connection failed: ${exception.toString()}")
                 val instance = FirebaseCrashlytics.getInstance()
                 exception?.let { instance.recordException(it) }
                 val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
@@ -466,12 +469,12 @@ class MqttForegroundService : Service() {
                     asyncActionToken: IMqttToken?, exception: Throwable?,
                 ) {
                     Log.d(this.javaClass.name, "Failed to publish message to topic")
-                    dataUpdateListener?.mqttConnected("Failed to publish message to topic")
+                    dataUpdateListener?.mqttConnected("Box Is Offline, No Internet Available")
                 }
             })
         } else {
             Log.d(this.javaClass.name, "Impossible to publish, no server connected")
-            dataUpdateListener?.mqttConnected("Impossible to publish, no server connected")
+            dataUpdateListener?.mqttConnected("Box Is Offline, No Internet Available")
         }
     }
     fun reconnect(){
@@ -493,13 +496,13 @@ class MqttForegroundService : Service() {
                     exception: Throwable?,
                 ) {
                     Log.d(this.javaClass.name, "Failed to subscribe: $topic")
-                    dataUpdateListener?.mqttConnected("Failed to subscribe")
+                    dataUpdateListener?.mqttConnected("Box Is Offline, No Internet Available")
 
                 }
             })
         } else {
             Log.d(this.javaClass.name, "Impossible to subscribe, no server connected")
-            dataUpdateListener?.mqttConnected("Impossible to subscribe, no server connected")
+            dataUpdateListener?.mqttConnected("Box Is Offline, No Internet Available")
         }
     }
 
