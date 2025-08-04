@@ -2,6 +2,7 @@ package com.dubdev.ahln
 
 import android.app.Application
 import android.util.Log
+import com.dubdev.ahln.utils.CrashHandler
 import com.dubdev.ahln.utils.Keys
 import com.dubdev.ahln.utils.PreferencesManager
 import com.github.anrwatchdog.ANRWatchDog
@@ -16,6 +17,7 @@ class MyApplication : Application() {
         super.onCreate()
         PreferencesManager.with(this)
         Paper.init(this)
+        Thread.setDefaultUncaughtExceptionHandler(CrashHandler(this))
         ANRWatchDog().setANRListener { error ->
             // Detected freeze or UI block
             Log.e("ANR", "App is frozen!", error)

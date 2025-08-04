@@ -1,5 +1,6 @@
 package com.dubdev.ahln.ndk
 
+import android.util.Log
 import com.dubdev.ahln.android_serialport_api.SerialPort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +14,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.InterruptedIOException
 import java.io.OutputStream
 import java.security.InvalidParameterException
 
@@ -116,7 +118,12 @@ abstract class SerialHelper @JvmOverloads constructor(
                     delay(50)
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                if (e is InterruptedIOException) {
+                    // Silent ignore or log once
+                    Log.w("SerialHelper", "Port closed, read interrupted.")
+                } else {
+                    e.printStackTrace()
+                }
             }
         }
     }

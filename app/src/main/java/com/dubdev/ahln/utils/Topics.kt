@@ -137,6 +137,10 @@ object Topics {
             val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
             return "ahlanBox/ahlanBox_${boxId}/${userId}/liveStream"
         }
+    fun getLiveStreamImage(userId:String): String {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanBox/ahlanBox_${boxId}/${userId}/liveStreamImage"
+        }
 
 
 

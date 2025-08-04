@@ -79,6 +79,8 @@ class HomeFragment : Fragment() {
         binding.ivWifiSettings?.setOnClickListener {
             requireActivity().startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
         }
+        binding.btnTracking.requestFocus()
+        Log.d("TAG", "Focus on id : ${requireActivity().currentFocus?.id} ")
     }
     fun internetAvailable(isConnected:Boolean){
         Log.d("internetAvailable", "internet : isConnected: $isConnected")

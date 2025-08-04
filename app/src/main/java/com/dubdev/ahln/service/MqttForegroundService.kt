@@ -177,11 +177,6 @@ class MqttForegroundService : Service() {
             }
         }
 
-        /*
-                    val instance = FirebaseCrashlytics.getInstance()
-                    instance.recordException(e)
-                    instance.log("connection lost in section: ${Topics.section} -at room number: ${Topics.roomNo}")
-                    */
     }
 
     fun stopTimerTask() {
@@ -270,6 +265,7 @@ class MqttForegroundService : Service() {
         fun stopLiveStream()
         fun openBoxControl(door: String?)
         fun mqttConnected(e: String?)
+        fun sendThumbnail(liveStreamImage: String)
         fun closeAPP()
     }
 
@@ -355,6 +351,7 @@ class MqttForegroundService : Service() {
                                     }
                                     dataUpdateListener?.startLiveStream(isExternal)
                                 } else {
+                                    if (GlobalManager.activeLiveUserIds.isEmpty()) return@launch
                                     if (userId in GlobalManager.activeLiveUserIds) {
                                         Log.d(TAG, "liveStreamStatus: activeLiveUserIds.removing")
                                         GlobalManager.activeLiveUserIds.remove(userId)
@@ -363,6 +360,7 @@ class MqttForegroundService : Service() {
                                 }
                             } else {
                                 if (payload == "false") {
+                                    if (GlobalManager.activeLiveUserIds.isEmpty()) return@launch
                                     if (userId in GlobalManager.activeLiveUserIds) {
                                         Log.d(TAG, "liveStreamStatus: activeLiveUserIds.removing")
                                         GlobalManager.activeLiveUserIds.remove(userId)
@@ -436,6 +434,10 @@ class MqttForegroundService : Service() {
                                     }
                                 }
                             }
+                        }
+                        topic?.endsWith("liveStreamImage") == true -> {
+                            val userId = topic.split("/").getOrNull(2) ?: return@launch
+                            dataUpdateListener?.sendThumbnail(Topics.getLiveStreamImage(userId))
                         }
                     }
                 }

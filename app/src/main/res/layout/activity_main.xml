@@ -15,10 +15,14 @@
         app:AAEnabled="false"
         app:isFlipHorizontal="true"
         app:isFlipVertical="false"
+        android:focusable="false"
+        android:clickable="false"
         app:keepAspectRatio="true"
         app:numFilters="1" />
     <androidx.media3.ui.PlayerView
         android:id="@+id/playerView"
+        android:focusable="false"
+        android:clickable="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:show_buffering="when_playing"

@@ -51,9 +51,7 @@
             android:layout_height="72dp"
             android:layout_gravity="center_vertical"
             android:padding="18dp"
-            android:src="@drawable/ic_network_error"
-            android:visibility="gone"
-            tools:visibility="visible" />
+            android:src="@drawable/ic_network_error" />
 
         <ImageView
             android:id="@+id/ivSettings"

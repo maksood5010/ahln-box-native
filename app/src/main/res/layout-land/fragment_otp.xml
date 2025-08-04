@@ -92,8 +92,7 @@
             android:columnCount="3"
             android:columnOrderPreserved="true"
             android:rowOrderPreserved="true"
-            android:rowCount="4"
-            android:useDefaultMargins="true">
+            android:rowCount="4">
 
             <!-- Row 1 -->
             <com.google.android.material.button.MaterialButton

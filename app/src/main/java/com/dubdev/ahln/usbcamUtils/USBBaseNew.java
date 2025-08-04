@@ -6,6 +6,8 @@ import android.media.MediaCodec;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.RequiresApi;
@@ -258,7 +260,13 @@ public abstract class USBBaseNew
      * @param width  of preview in px.
      * @param height of preview in px.
      */
-    public void startPreview(final UVCCamera uvcCamera, int width, int height) {
+    private long lastPreviewActionTime = 0;
+    private static final long MIN_PREVIEW_INTERVAL_MS = 500;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Runnable stopPreviewRunnable;
+
+    public synchronized void startPreview(final UVCCamera uvcCamera, int width, int height) {
+
         if (!isStreaming() && !onPreview && !(glInterface instanceof OffScreenGlThread)) {
             glInterface.setEncoderSize(width, height);
             glInterface.setRotation(0);
@@ -266,7 +274,8 @@ public abstract class USBBaseNew
             uvcCamera.setPreviewTexture(glInterface.getSurfaceTexture());
             uvcCamera.startPreview();
             onPreview = true;
-
+            lastPreviewActionTime= System.currentTimeMillis();
+            Log.w(TAG, "Preview started Now");
         } else {
             Log.e(TAG, "Streaming or preview started, ignored");
         }
@@ -277,17 +286,42 @@ public abstract class USBBaseNew
      *
      * @stopStream to release camera properly if you will close activity.
      */
-    public void stopPreview(UVCCamera uvcCamera) {
-        if (!isStreaming() && onPreview && !(glInterface instanceof OffScreenGlThread)) {
-            if (glInterface != null) {
-                glInterface.stop();
+    public synchronized void stopPreview(final UVCCamera uvcCamera) {
+        // Cancel any previous scheduled stop
+        if (stopPreviewRunnable != null) {
+            handler.removeCallbacks(stopPreviewRunnable);
+        }
+
+        // Create a new one
+        stopPreviewRunnable = () -> {
+            if (!isStreaming() && onPreview && !(glInterface instanceof OffScreenGlThread)) {
+                uvcCamera.setFrameCallback(null,0);
+                try {
+                    if (glInterface != null) {
+                        glInterface.stop();
+                    }
+                    uvcCamera.stopPreview();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                onPreview = false;
+                Log.d(TAG, "Preview stopped");
+            } else {
+                Log.e(TAG, "Streaming or preview already stopped, ignored");
             }
-            uvcCamera.stopPreview();
-            onPreview = false;
-        } else {
-            Log.e(TAG, "Streaming or preview stopped, ignored");
+        };
+
+        // Delay execution by 100ms
+        long timeSinceStart = System.currentTimeMillis() - lastPreviewActionTime;
+        if (timeSinceStart < MIN_PREVIEW_INTERVAL_MS){
+            Log.w(TAG, "Preview started less than 500ms ago. postDelaying stopPreview.");
+            handler.postDelayed(stopPreviewRunnable, MIN_PREVIEW_INTERVAL_MS);
+        }else {
+            Log.w(TAG, "Preview started more than 500ms ago. stopPreview now.");
+            handler.postDelayed(stopPreviewRunnable, 0);
         }
     }
+
 
     protected abstract void startStreamRtp(String url);
 

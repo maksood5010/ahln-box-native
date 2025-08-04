@@ -219,7 +219,6 @@ class BoxControlFragment : Fragment() {
             anyDoorUnlocked.collect { isUnlocked ->
                 binding.ivBack.isEnabled = !isUnlocked
                 binding.ivBack.alpha = if (isUnlocked) 0.5f else 1.0f
-
                 binding2Door.ivBack.isEnabled = !isUnlocked
                 binding2Door.ivBack.alpha = if (isUnlocked) 0.5f else 1.0f
             }
@@ -366,6 +365,7 @@ class BoxControlFragment : Fragment() {
         val pin = requireArguments().getString("pin")
         if (pin!=null){
             binding.tvPinOtp.text= "OTP : $pin"
+            binding2Door.tvPinOtp.text= "OTP : $pin"
         }
         if (door != null) {
             openedFromPin = false
