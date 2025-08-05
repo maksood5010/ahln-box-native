@@ -8,15 +8,13 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".MainActivity">
-    <com.pedro.rtplibrary.view.LightOpenGlView
+    <com.pedro.rtplibrary.view.OpenGlView
         android:id="@+id/surface_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:AAEnabled="false"
         app:isFlipHorizontal="true"
         app:isFlipVertical="false"
-        android:focusable="false"
-        android:clickable="false"
         app:keepAspectRatio="true"
         app:numFilters="1" />
     <androidx.media3.ui.PlayerView

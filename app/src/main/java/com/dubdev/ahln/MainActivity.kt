@@ -89,6 +89,7 @@ import com.dubdev.ahln.MainActivity.callback.publish
 import com.dubdev.ahln.models.OtpListResponse
 import com.dubdev.ahln.models.TrackingNumberMessage
 import com.dubdev.ahln.ndk.SerialPortManager
+import com.dubdev.ahln.ndk.WeightPortManager
 import com.dubdev.ahln.service.InactivityHandler
 import com.dubdev.ahln.video.ExoPlayerFrameExtractor
 import dagger.hilt.android.UnstableApi
@@ -123,7 +124,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     private val height = 480
     private var rtmpUSB: RtmpUSB? = null
     private lateinit var lockerPortManager: SerialPortManager
-    private lateinit var weightPortManager: SerialPortManager
+    private lateinit var weightPortManager: WeightPortManager
 
 
     private fun requestPermission() {
@@ -299,7 +300,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                         publish(liveStreamImage, base64Frame)
                         isThumbnailSent = true
                     }
-                    delay(1000)
+                    delay(2000)
                     return isThumbnailSent
                 }
             }
@@ -378,8 +379,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
     private fun initStreamCamera() {
-        binding.surfaceView.holder.addCallback(this)
         try {
+            binding.surfaceView.holder.addCallback(this)
             Log.d(TAG, "initStreamCamera: is called:: ")
             rtmpUSB = RtmpUSB(binding.surfaceView, this)
             usbMonitor = USBMonitor(this, onDeviceConnectListener)
@@ -684,20 +685,21 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     private fun startWeightPortScan() {
         Log.d(TAG, "startWeightPortScan: ")
-        weightPortManager= SerialPortManager(
+        weightPortManager= WeightPortManager(
             context = this,
             baudRate = GlobalManager.baudRateWeight,
-            hexCommand = "FF",
+            hexCommand = "ff",
             onValidPortFound = { port ->
                 Log.d("MainActivity", "Found weight Sensor working port: $port")
 //                PreferencesManager.put(port, Keys.LOCKER_PORT)
 
             },
             onDataReceived = { status ->
-                Log.d("MainActivity", "Received status byte int: $status")
+                Log.d("MainActivity", "Received status byte string: $status")
             }
         )
         lifecycleScope.launch{
+            delay(5000)
             weightPortManager.startScanningPort()
         }
     }
@@ -769,16 +771,22 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
     override fun sendThumbnail(liveStreamImage: String) {
+        Log.d(TAG, "sendThumbnail: calling::1")
         if (uvcCamera != null) {
+            Log.d(TAG, "sendThumbnail: calling::2")
             CoroutineScope(Dispatchers.IO).launch {
+                Log.d(TAG, "sendThumbnail: calling::3")
                 if (rtmpUSB?.isOnPreview==false){
+                    Log.d(TAG, "sendThumbnail: calling:::4")
                     rtmpUSB!!.startPreview(uvcCamera, width, height)
                     uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
                     Log.d(TAG, "sendThumbnail: sendThumbnail: ${liveStreamImage}")
                     val success = callback.sendThumbnailToMqtt(liveStreamImage)
                     Log.d("TAG", "Thumbnail sent success: $success")
                     try {
-                        rtmpUSB?.stopPreview(uvcCamera)
+                        if (!callback.isLive|| !callback.isDelivery){
+                            rtmpUSB?.stopPreview(uvcCamera)
+                        }
                     } catch (e: Exception) {
                         Log.e("TAG", "Error stopping preview: ${e.message}")
                     }

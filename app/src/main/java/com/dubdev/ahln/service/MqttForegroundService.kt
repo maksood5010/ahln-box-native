@@ -299,7 +299,7 @@ class MqttForegroundService : Service() {
                 val msg = "MQTT CLient 2: Receive message: ${message.toString()} from topic: $topic"
                 Log.d(this.javaClass.name, msg)
                 val payload = message?.toString() ?: return
-                GlobalScope.launch(Dispatchers.IO) {
+                CoroutineScope(Dispatchers.Default).launch() {
                     MqttRepository.postMessage(Pair(topic ?: "", payload))
                     when {
                         topic == Topics.ownerBoxStatus -> {
@@ -437,6 +437,7 @@ class MqttForegroundService : Service() {
                         }
                         topic?.endsWith("liveStreamImage") == true -> {
                             val userId = topic.split("/").getOrNull(2) ?: return@launch
+                            Log.d(TAG, "messageArrived: sending liveStreamImage")
                             dataUpdateListener?.sendThumbnail(Topics.getLiveStreamImage(userId))
                         }
                     }

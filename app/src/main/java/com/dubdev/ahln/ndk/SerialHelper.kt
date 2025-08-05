@@ -108,12 +108,24 @@ abstract class SerialHelper @JvmOverloads constructor(
 
                     packetBuffer.write(actualData)
 
+
                     if (packetBuffer.size() > 2048) {
                         val comRecData =
                             ComBean(port, packetBuffer.toByteArray(), packetBuffer.size())
                         withContext(Dispatchers.Main) { onDataReceived(comRecData) }
                         packetBuffer.reset()
+                    }else {
+                        Log.d("TAG", "startReading: packetBuffer.size() < 2048 ")
+                        val dataStr = String(actualData, Charsets.UTF_8)
+                        if (isValidDataString(dataStr)) {
+                            println("string:value:: $dataStr")
+                            val comRecData =
+                                ComBean(dataStr, packetBuffer.toByteArray(), packetBuffer.size())
+                            onDataReceived(comRecData)
+                        }
+
                     }
+
 
                     delay(50)
                 }
@@ -126,6 +138,11 @@ abstract class SerialHelper @JvmOverloads constructor(
                 }
             }
         }
+    }
+    fun isValidDataString(dataStr: String): Boolean {
+        val trimmed = dataStr.trim()
+        // pattern: one or more digits, optionally followed by comma+digits repeating
+        return trimmed.matches(Regex("""\d+(,\d+)*"""))
     }
 
     private fun startSending() {

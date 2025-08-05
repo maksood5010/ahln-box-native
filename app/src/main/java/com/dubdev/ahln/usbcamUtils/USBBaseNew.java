@@ -295,7 +295,6 @@ public abstract class USBBaseNew
         // Create a new one
         stopPreviewRunnable = () -> {
             if (!isStreaming() && onPreview && !(glInterface instanceof OffScreenGlThread)) {
-                uvcCamera.setFrameCallback(null,0);
                 try {
                     if (glInterface != null) {
                         glInterface.stop();
