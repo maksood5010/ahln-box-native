@@ -115,7 +115,6 @@ abstract class SerialHelper @JvmOverloads constructor(
                         withContext(Dispatchers.Main) { onDataReceived(comRecData) }
                         packetBuffer.reset()
                     }else {
-                        Log.d("TAG", "startReading: packetBuffer.size() < 2048 ")
                         val dataStr = String(actualData, Charsets.UTF_8)
                         if (isValidDataString(dataStr)) {
                             println("string:value:: $dataStr")

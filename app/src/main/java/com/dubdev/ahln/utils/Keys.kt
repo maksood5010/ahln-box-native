@@ -13,6 +13,7 @@ object Keys {
     const val NUMBER_OF_LOCKERS = "NUMBER_OF_LOCKERS"
 
     const val LOCKER_PORT = "LOCKER_PORT"
+    const val WEIGHT_PORT = "WEIGHT_PORT"
 
 
 }

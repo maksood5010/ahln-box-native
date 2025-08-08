@@ -18,7 +18,7 @@ class SerialPortManager(
     private val context: Context,
     private val baudRate: String,
     private val hexCommand: String,
-    private val checkInterval: Long = 250L,
+    private val checkInterval: Long = 500L,
     private val onValidPortFound: (String) -> Unit,
     private val onDataReceived: (Int) -> Unit
 ) {
@@ -32,10 +32,11 @@ class SerialPortManager(
     inner class SerialControl : SerialHelper() {
         override fun onDataReceived(ComRecData: ComBean) {
             val statusByte = ComRecData.bRec?.getOrNull(1) ?: return
-            Log.d(TAG, "onDataReceived: statusByte $statusByte")
             statusInt = statusByte.toInt() and 0xFF
+            Log.d(TAG, "onDataReceived: statusByte $statusInt")
             onDataCame = true
             onDataReceived(statusInt!!)
+            closeComPort(com)
         }
     }
 
@@ -74,7 +75,7 @@ class SerialPortManager(
                 setBaudRate(baudRate)
             }
             openComPort(com)
-            delay(3000)
+            delay(2000)
             if (onDataCame) {
                 Log.d(TAG, "initSerialPort: found the port $it")
 //                PreferencesManager.put(it, Keys.LOCKER_PORT)

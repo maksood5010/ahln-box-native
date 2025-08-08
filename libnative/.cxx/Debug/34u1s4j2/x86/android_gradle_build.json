@@ -1,0 +1,42 @@
+{
+  "stringTable": {},
+  "buildFiles": [
+    "/Users/user/Desktop/ahln-box-native/libnative/src/main/cpp/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/Users/user/Library/Android/sdk/cmake/3.10.2.4988404/bin/ninja",
+      "-C",
+      "/Users/user/Desktop/ahln-box-native/libnative/.cxx/Debug/34u1s4j2/x86",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/Users/user/Library/Android/sdk/cmake/3.10.2.4988404/bin/ninja",
+    "-C",
+    "/Users/user/Desktop/ahln-box-native/libnative/.cxx/Debug/34u1s4j2/x86",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "nativelib-Debug-x86": {
+      "buildCommandComponents": [
+        "/Users/user/Library/Android/sdk/cmake/3.10.2.4988404/bin/ninja",
+        "-C",
+        "/Users/user/Desktop/ahln-box-native/libnative/.cxx/Debug/34u1s4j2/x86",
+        "nativelib"
+      ],
+      "buildType": "debug",
+      "abi": "x86",
+      "artifactName": "nativelib",
+      "output": "/Users/user/Desktop/ahln-box-native/libnative/build/intermediates/cxx/Debug/34u1s4j2/obj/x86/libnativelib.so",
+      "runtimeFiles": []
+    }
+  },
+  "toolchains": {},
+  "cFileExtensions": [
+    "c"
+  ],
+  "cppFileExtensions": [
+    "cpp"
+  ]
+}

@@ -49,6 +49,12 @@ class BoxControlFragment : Fragment() {
             setBaudRate(GlobalManager.baudRate)
         }
     }
+    val weightCom: SerialWeightControl by lazy {
+        SerialWeightControl().apply {
+            setPort(GlobalManager.weightPort?:"")
+            setBaudRate(GlobalManager.baudRateWeight)
+        }
+    }
     var door1Command = "fb01010032fefeffcdbf"
     var door2Command = "fb01020032fefdffcdbf"
     var door3Command = "fb01030032fefcffcdbf"
@@ -62,6 +68,12 @@ class BoxControlFragment : Fragment() {
             handler.postDelayed(this, 250) // Repeat every 250 milli
         }
     }
+    private val sendHexWeightRunnable: Runnable = object : Runnable {
+        override fun run() {
+            weightCom.sendHex("ff") // Send your hex command
+            handler.postDelayed(this, 1000) // Repeat every 250 milli
+        }
+    }
     val binding: FragmentBoxControlBinding by lazy {
         FragmentBoxControlBinding.inflate(layoutInflater)
     }
@@ -71,6 +83,8 @@ class BoxControlFragment : Fragment() {
 
     override fun onDestroy() {
         closeComPort(com)
+        closeComPort(weightCom)
+        handler.removeCallbacks(sendHexWeightRunnable)
         handler.removeCallbacks(sendHexRunnable)
         isRunning = false
         super.onDestroy()
@@ -112,6 +126,7 @@ class BoxControlFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         openComPort(com)
+        openWeightPort(weightCom)
         setupUI()
     }
 
@@ -128,6 +143,17 @@ class BoxControlFragment : Fragment() {
 //                    "Failed to open serial port: ${e.message}",
 //                    Toast.LENGTH_SHORT
 //                ).show()
+            }
+        }
+    }
+    private fun openWeightPort(comPort: SerialHelper) {
+        lifecycleScope.launch {
+            try {
+                comPort.open()
+                Log.i("TAG", "Weight Serial Port Opened: ")
+                handler.postDelayed(sendHexWeightRunnable, 500)
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
     }
@@ -468,6 +494,11 @@ class BoxControlFragment : Fragment() {
             val statusInt = statusByte.toInt() and 0xFF
 //            Log.d("TAG", "onDataReceived:status $statusInt ")
             viewModel.updateDoorStateFromStatusByte(statusInt)
+        }
+    }
+    inner class SerialWeightControl : SerialHelper() {
+        override fun onDataReceived(comRecData: ComBean) {
+            Log.d("TAG", "onWeightDataReceived: statusByte:::::${comRecData.sComPort}")
         }
     }
 

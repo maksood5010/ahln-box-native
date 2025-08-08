@@ -19,10 +19,15 @@ android {
         applicationId "com.dubdev.ahln"
         minSdk 30
         targetSdk 30
-        versionCode 15
-        versionName "1.1.5"
+        versionCode 16
+        versionName "1.2.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        ndkVersion = "27.0.12077973"
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
         externalNativeBuild {
             cmake {
                 cppFlags ""
@@ -86,7 +91,7 @@ dependencies {
 
     implementation libs.hilt.android
     kapt(libs.hilt.compiler)
-    implementation 'com.github.jiangdongguo:AndroidUSBCamera:2.3.4'
+//    implementation 'com.github.jiangdongguo:AndroidUSBCamera:2.3.4'
     implementation 'com.github.pedroSG94.rtmp-rtsp-stream-client-java:rtplibrary:1.7.0'
 
     implementation(platform("com.google.firebase:firebase-bom:33.16.0"))
@@ -106,4 +111,6 @@ dependencies {
     implementation "androidx.media3:media3-ui:$media3_version"
     implementation "androidx.media3:media3-exoplayer-hls:$media3_version"
     implementation "androidx.media3:media3-exoplayer-rtsp:$media3_version"
+    implementation project(':libausbc')
+    implementation project(':libuvc')
 }

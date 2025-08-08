@@ -304,6 +304,7 @@ class MqttForegroundService : Service() {
                     when {
                         topic == Topics.ownerBoxStatus -> {
                             publish(Topics.boxStatu, "{ true }")
+                            Log.i(TAG, "replied in ${Topics.boxStatu} message: { true }")
                         }
 
                         topic == Topics.ownerDoorAction -> {

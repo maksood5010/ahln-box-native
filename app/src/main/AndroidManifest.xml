@@ -52,8 +52,10 @@
             android:name=".MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"
-            android:lockTaskMode="if_whitelisted">
+            android:lockTaskMode="if_whitelisted"
+            android:hardwareAccelerated="true">
             <intent-filter>
+
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.DEFAULT" />

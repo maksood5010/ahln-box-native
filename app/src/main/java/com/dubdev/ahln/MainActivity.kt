@@ -65,12 +65,6 @@ import com.dubdev.ahln.utils.Topics
 import com.dubdev.ahln.viewmodels.MainViewModel
 import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.crashlytics.FirebaseCrashlytics
-import com.serenegiant.usb.IFrameCallback
-import com.serenegiant.usb.USBMonitor
-import com.serenegiant.usb.USBMonitor.OnDeviceConnectListener
-import com.serenegiant.usb.USBMonitor.UsbControlBlock
-import com.serenegiant.usb.UVCCamera
-import com.serenegiant.usb.UVCCamera.PIXEL_FORMAT_YUV420SP
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -92,6 +86,11 @@ import com.dubdev.ahln.ndk.SerialPortManager
 import com.dubdev.ahln.ndk.WeightPortManager
 import com.dubdev.ahln.service.InactivityHandler
 import com.dubdev.ahln.video.ExoPlayerFrameExtractor
+import com.jiangdg.usb.USBMonitor
+import com.jiangdg.usb.USBMonitor.*
+import com.jiangdg.uvc.IFrameCallback
+import com.jiangdg.uvc.UVCCamera
+import com.jiangdg.uvc.UVCCamera.PIXEL_FORMAT_YUV420SP
 import dagger.hilt.android.UnstableApi
 import io.paperdb.Paper
 
@@ -174,8 +173,9 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         }
     }
 
-    var onDeviceConnectListener: OnDeviceConnectListener = object : OnDeviceConnectListener {
-        override fun onAttach(device: UsbDevice?) {
+    var onDeviceConnectListener: OnDeviceConnectListener = object :
+        OnDeviceConnectListener {
+        override fun onAttach(device: UsbDevice) {
             Log.d(TAG, "onAttach: is calling")
             if (usbMonitor != null && device != null) {
                 if (!usbMonitor!!.hasPermission(device)) usbMonitor!!.requestPermission(device)
@@ -204,7 +204,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             }
         }
 
-        override fun onDettach(device: UsbDevice) {
+        override fun onDetach(device: UsbDevice?) {
             if (uvcCamera != null) {
                 uvcCamera!!.close()
                 uvcCamera = null
@@ -608,12 +608,14 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         }
         lifecycleScope.launch {
             val port = PreferencesManager.get<String>(Keys.LOCKER_PORT)
-            Log.d(TAG, "initUI: checking SerialPort with $port::${GlobalManager.port}")
             if (port == null) {
                 startLockerPortScan()
             }
-//            startLockerPortScan()
-//            startWeightPortScan()
+            if (GlobalManager.weightPort==null){
+                startWeightPortScan()
+            }
+            Log.d(TAG, "initUI: checking SerialPort with LOCKER_PORT::${GlobalManager.port}")
+            Log.d(TAG, "initUI: checking Weightport with WEIGHT_PORT::${GlobalManager.weightPort}")
         }
 
         KioskUtil.setDeviceOwner(this@MainActivity)
@@ -669,9 +671,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             hexCommand = "f200ff2f",
             onValidPortFound = { port ->
                 Log.d("MainActivity", "Found working port: $port")
-//                PreferencesManager.put(port, Keys.LOCKER_PORT)
-
-
+                PreferencesManager.put(port, Keys.LOCKER_PORT)
             },
             onDataReceived = { status ->
                 Log.d("MainActivity", "Received status byte: $status")
@@ -691,6 +691,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             hexCommand = "ff",
             onValidPortFound = { port ->
                 Log.d("MainActivity", "Found weight Sensor working port: $port")
+                PreferencesManager.put(port, Keys.WEIGHT_PORT)
 //                PreferencesManager.put(port, Keys.LOCKER_PORT)
 
             },
@@ -771,20 +772,15 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
     override fun sendThumbnail(liveStreamImage: String) {
-        Log.d(TAG, "sendThumbnail: calling::1")
         if (uvcCamera != null) {
-            Log.d(TAG, "sendThumbnail: calling::2")
             CoroutineScope(Dispatchers.IO).launch {
-                Log.d(TAG, "sendThumbnail: calling::3")
-                if (rtmpUSB?.isOnPreview==false){
-                    Log.d(TAG, "sendThumbnail: calling:::4")
+                if (!callback.isLive && !callback.isDelivery){
                     rtmpUSB!!.startPreview(uvcCamera, width, height)
                     uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
-                    Log.d(TAG, "sendThumbnail: sendThumbnail: ${liveStreamImage}")
                     val success = callback.sendThumbnailToMqtt(liveStreamImage)
-                    Log.d("TAG", "Thumbnail sent success: $success")
                     try {
-                        if (!callback.isLive|| !callback.isDelivery){
+                        Log.d(TAG, "sendThumbnail: ${callback.isLive} ${callback.isDelivery}")
+                        if (!callback.isLive && !callback.isDelivery){
                             rtmpUSB?.stopPreview(uvcCamera)
                         }
                     } catch (e: Exception) {

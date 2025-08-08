@@ -12,6 +12,7 @@ import android.util.Log;
 
 import androidx.annotation.RequiresApi;
 
+import com.jiangdg.uvc.UVCCamera;
 import com.pedro.encoder.Frame;
 import com.pedro.encoder.audio.AudioEncoder;
 import com.pedro.encoder.audio.GetAacData;
@@ -29,7 +30,6 @@ import com.pedro.rtplibrary.view.GlInterface;
 import com.pedro.rtplibrary.view.LightOpenGlView;
 import com.pedro.rtplibrary.view.OffScreenGlThread;
 import com.pedro.rtplibrary.view.OpenGlView;
-import com.serenegiant.usb.UVCCamera;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

@@ -102,14 +102,16 @@ class ExoPlayerFrameExtractor(
     }
 
     fun stopFrameExtraction() {
-        Log.d(TAG, "stopFrameExtraction: calling")
-        extractorJob?.cancel()
-        frameJob?.cancel()
-        CoroutineScope(Dispatchers.Main).launch {
-            player?.stop()
-            player?.release()
-            player = null
-            playerView.player= null
+        if (player!=null){
+            Log.d(TAG, "stopFrameExtraction: calling")
+            extractorJob?.cancel()
+            frameJob?.cancel()
+            CoroutineScope(Dispatchers.Main).launch {
+                player?.stop()
+                player?.release()
+                player = null
+                playerView.player = null
+            }
         }
     }
 

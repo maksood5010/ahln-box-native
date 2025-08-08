@@ -25,6 +25,10 @@ object GlobalManager {
     get() {
         return PreferencesManager.get<String>(Keys.LOCKER_PORT)?:"/dev/ttyS2"
     }
+    val weightPort : String?
+    get() {
+        return PreferencesManager.get<String>(Keys.WEIGHT_PORT)
+    }
     var baudRate = "115200"
     var baudRateWeight = "9600"
     val numberOfLockers: Int
