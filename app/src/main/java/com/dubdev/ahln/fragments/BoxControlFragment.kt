@@ -51,13 +51,17 @@ class BoxControlFragment : Fragment() {
     }
     val weightCom: SerialWeightControl by lazy {
         SerialWeightControl().apply {
-            setPort(GlobalManager.weightPort?:"")
+            setPort(GlobalManager.weightPort ?: "")
             setBaudRate(GlobalManager.baudRateWeight)
         }
     }
     var door1Command = "fb01010032fefeffcdbf"
     var door2Command = "fb01020032fefdffcdbf"
     var door3Command = "fb01030032fefcffcdbf"
+
+    var door1Parcel = GlobalManager.door1Parcel
+    var door2Parcel = GlobalManager.door2Parcel
+    var door3Parcel = GlobalManager.door3Parcel
     var openedFromPin = false
     val numberOfLockers = GlobalManager.numberOfLockers
 
@@ -146,6 +150,7 @@ class BoxControlFragment : Fragment() {
             }
         }
     }
+
     private fun openWeightPort(comPort: SerialHelper) {
         lifecycleScope.launch {
             try {
@@ -254,16 +259,17 @@ class BoxControlFragment : Fragment() {
             var lastDoor2State: DoorState = DoorState.Locked
             var lastDoor3State: DoorState = DoorState.Locked
             var lastAllDoorState: String = "FF"
-            var lastAllDoorImageState: Int = R.drawable.c_c_c
+            var lastAllDoorImageState: String = "0"
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // Launch multiple coroutines inside repeatOnLifecycle
                 launch {
                     viewModel.allDoorImageState.collect { img ->
-                        if (lastAllDoorImageState!=img){
-                            Log.d("BoxControlFragment", "changing the image Now: ")
-                            lastAllDoorImageState =img
-                            withContext(Dispatchers.Main){
-                                binding.doorImage.setImageResource(img)
+                        if (lastAllDoorImageState != img) {
+                            Log.d("BoxControlFragment", "changing the image Now to :$img ")
+                            lastAllDoorImageState = img
+                            withContext(Dispatchers.Main) {
+                                val resId = requireContext().resources.getIdentifier(img, "drawable", requireContext().packageName)
+                                binding.doorImage.setImageResource(resId)
                             }
                         }
                     }
@@ -278,21 +284,24 @@ class BoxControlFragment : Fragment() {
                             lastAllDoorState = state
                             MqttForegroundService.instance?.publish(Topics.doorAction, state)
                             MqttForegroundService.instance?.publish(Topics.doorLocaked, state)
-                            if (numberOfLockers==2){
+                            if (numberOfLockers == 2) {
                                 when (state) {
                                     "FF" -> {//no door
                                         binding2Door.btnDoor1.setBackgroundResource(R.drawable.light_slice_1)
                                         binding2Door.btnDoor3.setBackgroundResource(R.drawable.light_slice_3)
                                     }
-                                    "FE"->{//door 1
+
+                                    "FE" -> {//door 1
                                         binding2Door.btnDoor1.setBackgroundResource(R.drawable.light_slice_1_open)
                                         binding2Door.btnDoor3.setBackgroundResource(R.drawable.light_slice_3)
                                     }
-                                    "FB"->{//door 2
+
+                                    "FB" -> {//door 2
                                         binding2Door.btnDoor1.setBackgroundResource(R.drawable.light_slice_1)
                                         binding2Door.btnDoor3.setBackgroundResource(R.drawable.light_slice_3_open)
                                     }
-                                    "FA"->{//Door 1 and 2 are opened
+
+                                    "FA" -> {//Door 1 and 2 are opened
                                         binding2Door.btnDoor1.setBackgroundResource(R.drawable.light_slice_1_open)
                                         binding2Door.btnDoor3.setBackgroundResource(R.drawable.light_slice_3_open)
                                     }
@@ -308,9 +317,9 @@ class BoxControlFragment : Fragment() {
                         )
                         if (state != lastDoor1State) {
                             lastDoor1State = state
-                            var ltDoor= binding.ltDoor1
-                            if (numberOfLockers==2){
-                                ltDoor= binding2Door.ltDoor1
+                            var ltDoor = binding.ltDoor1
+                            if (numberOfLockers == 2) {
+                                ltDoor = binding2Door.ltDoor1
                             }
                             doorStateChanged(state, ltDoor)
 //                            if (state == DoorState.Opened) {
@@ -329,9 +338,9 @@ class BoxControlFragment : Fragment() {
                         if (state != lastDoor2State) {
                             lastDoor2State = state
 
-                            var ltDoor= binding.ltDoor2
-                            if (numberOfLockers==2){
-                                ltDoor= binding2Door.ltDoor2
+                            var ltDoor = binding.ltDoor2
+                            if (numberOfLockers == 2) {
+                                ltDoor = binding2Door.ltDoor2
                             }
                             doorStateChanged(state, ltDoor)
 //                            if (state == DoorState.Opened) {
@@ -370,10 +379,10 @@ class BoxControlFragment : Fragment() {
                     Log.d("TAG", "setupUI:allLocked ::1")
                     if (openedFromPin) {
                         delay(1 * 60000)// 1 minute
-                    }else if (isFirstEmission){
-                        isFirstEmission= false
+                    } else if (isFirstEmission) {
+                        isFirstEmission = false
                         delay(1 * 60000)
-                    }else{
+                    } else {
                         delay(2000)
                     }
                     Log.d("TAG", "setupUI:allLocked ::2")
@@ -389,9 +398,9 @@ class BoxControlFragment : Fragment() {
         }
         val door = requireArguments().getString("door")
         val pin = requireArguments().getString("pin")
-        if (pin!=null){
-            binding.tvPinOtp.text= "OTP : $pin"
-            binding2Door.tvPinOtp.text= "OTP : $pin"
+        if (pin != null) {
+            binding.tvPinOtp.text = "OTP : $pin"
+            binding2Door.tvPinOtp.text = "OTP : $pin"
         }
         if (door != null) {
             openedFromPin = false
@@ -496,9 +505,17 @@ class BoxControlFragment : Fragment() {
             viewModel.updateDoorStateFromStatusByte(statusInt)
         }
     }
+
     inner class SerialWeightControl : SerialHelper() {
         override fun onDataReceived(comRecData: ComBean) {
             Log.d("TAG", "onWeightDataReceived: statusByte:::::${comRecData.sComPort}")
+            val strings: List<String> = comRecData.sComPort.split(",")
+            if (strings.size == 3) {
+                door1Parcel.value = strings[0]
+                door2Parcel.value = strings[1]
+                door3Parcel.value = strings[2]
+            }
+
         }
     }
 

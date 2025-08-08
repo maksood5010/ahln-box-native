@@ -14,7 +14,11 @@ object GlobalManager {
     val door2State = MutableStateFlow(DoorState.Locked)
     val door3State = MutableStateFlow(DoorState.Locked)
     val allDoorState = MutableStateFlow("FF")
-    val allDoorImageState = MutableStateFlow(R.drawable.c_c_c)
+
+    val door1Parcel = MutableStateFlow("0")
+    val door2Parcel = MutableStateFlow("0")
+    val door3Parcel = MutableStateFlow("0")
+    val allDoorImageState = MutableStateFlow("0")
 
 
     var door1Job: Job? = null

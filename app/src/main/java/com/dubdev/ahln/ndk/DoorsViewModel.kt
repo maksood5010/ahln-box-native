@@ -9,6 +9,7 @@ import com.dubdev.ahln.utils.GlobalManager
 import com.dubdev.ahln.utils.GlobalManager.door1Job
 import com.dubdev.ahln.utils.GlobalManager.door2Job
 import com.dubdev.ahln.utils.GlobalManager.door3Job
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
@@ -21,6 +22,11 @@ class DoorsViewModel:ViewModel() {
     val door2State = GlobalManager.door2State
     val door3State = GlobalManager.door3State
     val allDoorState = GlobalManager.allDoorState
+
+    val door1Parcel = GlobalManager.door1Parcel
+    val door2Parcel = GlobalManager.door2Parcel
+    val door3Parcel = GlobalManager.door3Parcel
+
     val allDoorImageState = GlobalManager.allDoorImageState
 
     fun unlockDoor1() {
@@ -39,7 +45,7 @@ class DoorsViewModel:ViewModel() {
     }
 
     private fun restartDoorTimer(doorNumber: Int) {
-        val job = GlobalScope.launch(Dispatchers.Default) {
+        val job = CoroutineScope(Dispatchers.Default).launch {
             delay(3 * 60 * 1000) // 3 minutes
             when (doorNumber) {
                 1 -> {
@@ -94,7 +100,6 @@ class DoorsViewModel:ViewModel() {
                 lockIfOpened(door2State)
                 lockIfOpened(door3State)
                 allDoorState.value = "FF"
-                allDoorImageState.value = R.drawable.c_c_c
             }
             0xFE -> { // Door 1 Opened
                 Log.d("DoorStatus", "Only Door 1 is opened")
@@ -103,7 +108,6 @@ class DoorsViewModel:ViewModel() {
                 lockIfOpened(door2State)
                 lockIfOpened(door3State)
                 allDoorState.value = "FE"
-                allDoorImageState.value = R.drawable.o_c_c
             }
 
             0xFB -> { // Door 2 Opened
@@ -113,7 +117,6 @@ class DoorsViewModel:ViewModel() {
                 lockIfOpened(door1State)
                 lockIfOpened(door3State)
                 allDoorState.value = "FB"
-                allDoorImageState.value = R.drawable.c_o_c
             }
 
             0xEF -> { // Door 3 Opened
@@ -123,7 +126,6 @@ class DoorsViewModel:ViewModel() {
                 lockIfOpened(door1State)
                 lockIfOpened(door2State)
                 allDoorState.value = "EF"
-                allDoorImageState.value = R.drawable.c_c_o
             }
 
             0xFA -> {
@@ -134,7 +136,6 @@ class DoorsViewModel:ViewModel() {
                 door2State.value = DoorState.Opened
                 lockIfOpened(door3State)
                 allDoorState.value = "FA"
-                allDoorImageState.value = R.drawable.o_o_c
             }
 
             0xEE -> {
@@ -144,7 +145,6 @@ class DoorsViewModel:ViewModel() {
                 door3State.value = DoorState.Opened
                 lockIfOpened(door2State)
                 allDoorState.value = "EE"
-                allDoorImageState.value = R.drawable.o_c_o
             }
 
             0xEB -> {
@@ -154,7 +154,6 @@ class DoorsViewModel:ViewModel() {
                 door3State.value = DoorState.Opened
                 lockIfOpened(door1State)
                 allDoorState.value = "EB"
-                allDoorImageState.value = R.drawable.c_o_o
             }
 
             0xEA -> {
@@ -164,8 +163,23 @@ class DoorsViewModel:ViewModel() {
                 door2State.value = DoorState.Opened
                 door3State.value = DoorState.Opened
                 allDoorState.value = "EA"
-                allDoorImageState.value = R.drawable.o_o_o
             }
+        }
+
+        val imgName = buildString {
+            append(getDoorImageCode(door1State.value, door1Parcel.value))
+            append("_")
+            append(getDoorImageCode(door2State.value, door2Parcel.value))
+            append("_")
+            append(getDoorImageCode(door3State.value, door3Parcel.value))
+        }
+        allDoorImageState.value = imgName
+    }
+    private fun getDoorImageCode(state: DoorState, parcel: String): String {
+        return when (state) {
+            DoorState.Locked -> if (parcel != "0") "cp" else "c"
+            DoorState.Opened -> if (parcel != "0") "op" else "o"
+            DoorState.Unlocked -> if (parcel != "0") "cp" else "c"
         }
     }
 }
