@@ -130,7 +130,9 @@ class BoxControlFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         openComPort(com)
-        openWeightPort(weightCom)
+        if (GlobalManager.weightPort!=null){
+            openWeightPort(weightCom)
+        }
         setupUI()
     }
 

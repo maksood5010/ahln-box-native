@@ -111,6 +111,9 @@ dependencies {
     implementation "androidx.media3:media3-ui:$media3_version"
     implementation "androidx.media3:media3-exoplayer-hls:$media3_version"
     implementation "androidx.media3:media3-exoplayer-rtsp:$media3_version"
+
+    implementation 'com.google.mlkit:face-detection:17.1.0'
+
     implementation project(':libausbc')
     implementation project(':libuvc')
 }

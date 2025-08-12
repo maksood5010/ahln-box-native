@@ -194,6 +194,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                                 return
                             }
                         }
+                        Log.d(TAG, "onConnect: set uvcCamera from onAttach")
                         uvcCamera = camera
                     } catch (e: UnsupportedOperationException) {
                         e.printStackTrace()
@@ -226,6 +227,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                         return
                     }
                 }
+                Log.d(TAG, "onConnect: set uvcCamera from onConnect")
                 uvcCamera = camera
             } catch (e: java.lang.Exception) {
                 e.printStackTrace()
@@ -611,9 +613,9 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             if (port == null) {
                 startLockerPortScan()
             }
-            if (GlobalManager.weightPort==null){
-                startWeightPortScan()
-            }
+//            if (GlobalManager.weightPort==null){
+//                startWeightPortScan()
+//            }
             Log.d(TAG, "initUI: checking SerialPort with LOCKER_PORT::${GlobalManager.port}")
             Log.d(TAG, "initUI: checking Weightport with WEIGHT_PORT::${GlobalManager.weightPort}")
         }
