@@ -1,0 +1,3 @@
+/Users/user/Desktop/ahln-box-native/libnative/.cxx/RelWithDebInfo/1i235f24/armeabi-v7a/CMakeFiles/rebuild_cache.dir
+/Users/user/Desktop/ahln-box-native/libnative/.cxx/RelWithDebInfo/1i235f24/armeabi-v7a/CMakeFiles/edit_cache.dir
+/Users/user/Desktop/ahln-box-native/libnative/.cxx/RelWithDebInfo/1i235f24/armeabi-v7a/CMakeFiles/nativelib.dir

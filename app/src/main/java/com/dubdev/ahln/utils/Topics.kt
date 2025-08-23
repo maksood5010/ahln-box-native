@@ -124,6 +124,26 @@ object Topics {
             val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
             return "ahlanOwner/${boxId}/updateWelcomeMessage"
         }
+    val getMSG: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanOwner/${boxId}/getMSG"
+        }
+    val sendMSG: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanBox/ahlanBox_${boxId}/getMSG"
+        }
+    val ahlanDeviceHello: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanDevice/${boxId}/Hello"
+        }
+    val deviceReset_INFO: String
+        get() {
+            val boxId = PreferencesManager.get<String>(Keys.BOX_ID) ?: ""
+            return "ahlanDevice/${boxId}/deviceReset_INFO"
+        }
 
     /**
      * ahlanBox/ahlanBox_${boxId}/OTPCode

@@ -7,6 +7,8 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import com.dubdev.ahln.MainActivity
 import com.dubdev.ahln.databinding.FragmentAdminBinding
@@ -41,10 +43,21 @@ class AdminFragment : Fragment() {
         }
         binding.btnUnpin.setOnClickListener {
             KioskUtil.stopKioskMode(requireActivity())
+        }
+        binding.btnUnpin.setOnLongClickListener {
             (requireActivity() as MainActivity).stopMyForegroundService()
+            Toast.makeText(requireActivity(), "Background Services Stopped", Toast.LENGTH_SHORT).show()
+            true
         }
         binding.btnRestart.setOnClickListener {
-            KioskUtil.adbCommand("reboot")
+            AlertDialog.Builder(requireContext())
+                .setTitle("Confirm Reboot")
+                .setMessage("Are you sure you want to reboot the tablet?")
+                .setPositiveButton("Reboot") { _, _ ->
+                    KioskUtil.adbCommand("reboot")
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
     }
 

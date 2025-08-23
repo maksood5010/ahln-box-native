@@ -4,11 +4,16 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.dubdev.ahln.fragments.DimDialogFragment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class InactivityHandler(
     private val context: FragmentActivity,
-    private val timeoutMillis: Long = 5 * 60 * 1000L,
+    private val timeoutMillis: Long =  60 * 1000L,
     private val onSHowDialog: () -> Unit
 ) {
     private val handler = Handler(Looper.getMainLooper())
@@ -32,15 +37,30 @@ class InactivityHandler(
 
     private fun showDimDialog() {
         if (dimDialog?.isVisible != true) {
-            onSHowDialog()
-            dimDialog = DimDialogFragment {
-                resetTimer() // Called when user touches the dialog
+            if (context.isFinishing || context.isDestroyed) {
+                Log.w("InactivityHandler", "Activity not in valid state to show dialog")
+                return
             }
-            dimDialog?.show(context.supportFragmentManager, "DimDialog")
+            context.lifecycleScope.launch(Dispatchers.Main) {
+                context.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    if (dimDialog?.isVisible == true) return@repeatOnLifecycle
+                    onSHowDialog()
+                    dimDialog = DimDialogFragment {
+                        resetTimer() // Called when user touches the dialog
+                    }
+                    try {
+                        dimDialog?.show(context.supportFragmentManager, "DimDialog")
+                    } catch (e: IllegalStateException) {
+                        // fallback in case of state loss
+                        Log.w("InactivityHandler", "Dialog show failed due to state loss", e)
+                    }
+                }
+            }
         }
     }
 
     fun stop() {
+        Log.d("TAG", "stop: inactivity dialog")
         handler.removeCallbacks(runnable)
         dimDialog?.dismissAllowingStateLoss()
         dimDialog = null

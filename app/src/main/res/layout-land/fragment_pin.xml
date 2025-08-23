@@ -87,7 +87,6 @@
             android:alignmentMode="alignMargins"
             android:columnCount="3"
             android:rowCount="4"
-            android:useDefaultMargins="true"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"

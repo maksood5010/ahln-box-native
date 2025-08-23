@@ -1,0 +1,1 @@
+/Users/user/Desktop/ahln-box-native/app/build/intermediates/cxx/RelWithDebInfo/1d6x5u3d/obj/arm64-v8a

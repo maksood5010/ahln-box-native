@@ -40,16 +40,6 @@
             android:textSize="25sp"
             app:cornerRadius="12dp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnUnpin"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="48dp"
-            android:layout_marginTop="18dp"
-            android:text="Unpin The App"
-            android:paddingVertical="32dp"
-            android:textSize="25sp"
-            app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnWifi"
@@ -66,6 +56,21 @@
             app:layout_constraintHorizontal_bias="0.5"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/btnOtp" />
+
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnUnpin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="48dp"
+            android:layout_marginTop="18dp"
+            android:text="Unpin The App"
+            android:paddingVertical="32dp"
+            android:textSize="25sp"
+            app:cornerRadius="12dp"
+            android:backgroundTint="@color/transparent"
+            android:stateListAnimator="@null"
+            android:textColor="@color/transparent"/>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSettings"
             android:layout_width="match_parent"

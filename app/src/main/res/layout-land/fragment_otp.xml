@@ -11,7 +11,6 @@
     tools:context=".fragments.OtpFragment">
 
     <FrameLayout
-        android:id="@+id/llToolbar"
         android:layout_width="match_parent"
         android:layout_height="72dp"
         android:background="@color/background_lite"
@@ -21,7 +20,7 @@
             android:id="@+id/ivBack"
             android:layout_width="72dp"
             android:layout_height="72dp"
-            android:layout_gravity="start"
+            android:layout_gravity="center_vertical"
             android:layout_margin="8dp"
             android:padding="8dp"
             android:src="@drawable/ic_back" />
@@ -30,21 +29,17 @@
             android:id="@+id/textView"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center"
             android:layout_gravity="center"
             android:text="Enter OTP Code"
             android:textColor="@color/black"
             android:textSize="40sp"
-            android:textStyle="bold" />
-
+            android:textStyle="bold"/>
     </FrameLayout>
 
-    <LinearLayout
-        android:orientation="vertical"
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/pin_screen"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
         android:gravity="center_horizontal"
         android:padding="24dp">
 
@@ -57,6 +52,7 @@
             android:layout_marginHorizontal="32dp"
             android:gravity="center"
             android:orientation="horizontal"
+            app:layout_constraintBottom_toTopOf="@+id/pinKeypad"
             app:layout_constraintTop_toTopOf="parent"
             tools:layout_editor_absoluteX="56dp">
 
@@ -90,9 +86,11 @@
             android:layout_height="wrap_content"
             android:alignmentMode="alignMargins"
             android:columnCount="3"
-            android:columnOrderPreserved="true"
-            android:rowOrderPreserved="true"
-            android:rowCount="4">
+            android:rowCount="4"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/llPinBoxes">
 
             <!-- Row 1 -->
             <com.google.android.material.button.MaterialButton
@@ -103,63 +101,93 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn2"
                 style="@style/PinButtonStyleLand"
+                android:layout_gravity="fill"
                 android:text="2" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn3"
                 style="@style/PinButtonStyleLand"
+
+                android:layout_gravity="fill"
                 android:text="3" />
 
             <!-- Row 2 -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn4"
                 style="@style/PinButtonStyleLand"
+
+
+                android:layout_gravity="fill"
                 android:text="4" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn5"
                 style="@style/PinButtonStyleLand"
+
+
+                android:layout_gravity="fill"
                 android:text="5" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn6"
                 style="@style/PinButtonStyleLand"
+
+
+                android:layout_gravity="fill"
                 android:text="6" />
 
             <!-- Row 3 -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn7"
                 style="@style/PinButtonStyleLand"
+
+
+                android:layout_gravity="fill"
                 android:text="7" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn8"
                 style="@style/PinButtonStyleLand"
+
+
+                android:layout_gravity="fill"
                 android:text="8" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn9"
                 style="@style/PinButtonStyleLand"
+
+
+                android:layout_gravity="fill"
                 android:text="9" />
 
             <!-- Row 4 -->
             <View
                 android:layout_width="0dp"
-                android:layout_height="0dp" />
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_gravity="fill" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn0"
                 style="@style/PinButtonStyleLand"
+                android:layout_width="0dp"
+
+
+                android:layout_gravity="fill"
                 android:text="0" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBackspace"
                 style="@style/PinButtonStyleLand"
+                android:layout_width="0dp"
+
+                android:layout_gravity="fill"
                 android:text="⌫" />
         </GridLayout>
 
 
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 
 </LinearLayout>

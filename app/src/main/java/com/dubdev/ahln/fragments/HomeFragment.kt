@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.dubdev.ahln.BuildConfig
@@ -46,6 +47,7 @@ class HomeFragment : Fragment() {
 //            Log.d("TAG", "onViewCreated: binding.llMain:setOnTouchListener")
 //            false
 //        }
+        val mainActivity = requireActivity() as MainActivity
 
         viewModel.messageLiveData.observe(viewLifecycleOwner){
             Log.d("TAG", "onViewCreated:messageLiveData $it ")
@@ -56,25 +58,41 @@ class HomeFragment : Fragment() {
             internetAvailable(it)
         }
         binding.btnTracking.setOnClickListener {
-            (requireActivity() as MainActivity).replaceFragment(TrackingNumberFragment(), true)
-            viewModel.anyButtonClick(it)
+            if (mainActivity.isFaceDetected) {
+                mainActivity.replaceFragment(TrackingNumberFragment(), true)
+                viewModel.anyButtonClick(it)
+            }else{
+                Toast.makeText(requireContext(), "No Face Is detected", Toast.LENGTH_SHORT).show()
+            }
         }
         binding.btnOtp.setOnClickListener {
-            (requireActivity() as MainActivity).replaceFragment(OtpFragment(), true)
-            viewModel.anyButtonClick(it)
+            if (mainActivity.isFaceDetected) {
+                mainActivity.replaceFragment(OtpFragment(), true)
+                viewModel.anyButtonClick(it)
+            }else{
+                Toast.makeText(requireContext(), "No Face Is detected", Toast.LENGTH_SHORT).show()
+            }
 
         }
         binding.btnPin.setOnClickListener {
-            (requireActivity() as MainActivity).replaceFragment(PinFragment(), true)
-            viewModel.anyButtonClick(it)
+            if (mainActivity.isFaceDetected) {
+                mainActivity.replaceFragment(PinFragment(), true)
+                viewModel.anyButtonClick(it)
+            }else{
+                Toast.makeText(requireContext(), "No Face Is detected", Toast.LENGTH_SHORT).show()
+            }
         }
         binding.ivSettings?.setOnClickListener {
-            (requireActivity() as MainActivity).replaceFragment(SettingsFragment(), true)
+            mainActivity.replaceFragment(SettingsFragment(), true)
         }
 
         binding.ivLiveStream?.setOnClickListener {
-            (requireActivity() as MainActivity).handleButtonClick()
-            playAnimation()
+            if (mainActivity.isFaceDetected) {
+                mainActivity.handleButtonClick()
+                playAnimation()
+            }else{
+                Toast.makeText(requireContext(), "No Face Is detected", Toast.LENGTH_SHORT).show()
+            }
         }
         binding.ivWifiSettings?.setOnClickListener {
             requireActivity().startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))

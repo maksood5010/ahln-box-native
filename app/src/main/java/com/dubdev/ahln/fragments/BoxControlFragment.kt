@@ -14,6 +14,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.airbnb.lottie.LottieAnimationView
+import com.dubdev.ahln.MainActivity
 import com.dubdev.ahln.R
 import com.dubdev.ahln.databinding.FragmentBoxContol2Binding
 import com.dubdev.ahln.databinding.FragmentBoxControlBinding
@@ -104,11 +105,17 @@ class BoxControlFragment : Fragment() {
 
     override fun onResume() {
         isRunning = true
+        (requireActivity() as MainActivity).isFaceDetectionEnable=false
+        Log.d("TAG", "onResume: calling")
+        (requireActivity() as MainActivity).inactivityHandler.stop()
         super.onResume()
     }
 
     override fun onPause() {
         isRunning = false
+        (requireActivity() as MainActivity).isFaceDetectionEnable=true
+        (requireActivity() as MainActivity).inactivityHandler.startTimer()
+        Log.d("TAG", "onPause:calling ")
         super.onPause()
     }
 

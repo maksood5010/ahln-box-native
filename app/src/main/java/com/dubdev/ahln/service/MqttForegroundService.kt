@@ -440,6 +440,10 @@ class MqttForegroundService : Service() {
                             Log.d(TAG, "messageArrived: sending liveStreamImage")
                             dataUpdateListener?.sendThumbnail(Topics.getLiveStreamImage(userId))
                         }
+                        topic == Topics.getMSG->{
+                            val welcomeMessage = PreferencesManager.get<String>(Keys.WELCOME_MSG) ?: ""
+                            publish(Topics.sendMSG,welcomeMessage)
+                        }
                     }
                 }
             }
@@ -548,6 +552,7 @@ class MqttForegroundService : Service() {
                     while (mqttClient?.isConnected() ==false) {
                         Log.w("NetworkCallback", "Waiting for MQTT to connect...")
                         delay(1000)
+                        connectMQTT()
                     }
                     Log.d("NetworkCallback", "MQTT connected — processing job queue")
                     ApiJobQueue.setNetworkAvailable(true)

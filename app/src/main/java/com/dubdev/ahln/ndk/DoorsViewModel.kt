@@ -46,7 +46,8 @@ class DoorsViewModel:ViewModel() {
 
     private fun restartDoorTimer(doorNumber: Int) {
         val job = CoroutineScope(Dispatchers.Default).launch {
-            delay(3 * 60 * 1000) // 3 minutes
+            val d= 3 * 60 * 1000L
+            delay(d) // 3 minutes
             when (doorNumber) {
                 1 -> {
                     if (door1State.value == DoorState.Unlocked) {

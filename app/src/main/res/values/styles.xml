@@ -37,7 +37,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginStart">24dp</item>
         <item name="android:layout_marginEnd">24dp</item>
-        <item name="android:minEms">5</item>
+        <item name="android:minEms">7</item>
+        <item name="android:paddingVertical">12dp</item>
         <item name="android:textSize">20sp</item>
         <item name="backgroundTint">@color/white</item>
         <item name="cornerRadius">36dp</item>
@@ -56,10 +57,10 @@
     </style>
     <style name="PinBoxStyleLand">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">52dp</item>
+        <item name="android:layout_height">64dp</item>
         <item name="android:layout_margin">8dp</item>
         <item name="android:gravity">center</item>
-        <item name="android:background">@drawable/rounded_textview</item>
+        <item name="android:background">@drawable/rounded_textview_land</item>
         <item name="android:textSize">24sp</item>
         <item name="android:textColor">@android:color/black</item>
     </style>

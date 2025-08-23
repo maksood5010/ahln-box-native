@@ -85,7 +85,11 @@ import com.dubdev.ahln.models.TrackingNumberMessage
 import com.dubdev.ahln.ndk.SerialPortManager
 import com.dubdev.ahln.ndk.WeightPortManager
 import com.dubdev.ahln.service.InactivityHandler
+import com.dubdev.ahln.utils.Utils
 import com.dubdev.ahln.video.ExoPlayerFrameExtractor
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.jiangdg.usb.USBMonitor
 import com.jiangdg.usb.USBMonitor.*
 import com.jiangdg.uvc.IFrameCallback
@@ -93,6 +97,10 @@ import com.jiangdg.uvc.UVCCamera
 import com.jiangdg.uvc.UVCCamera.PIXEL_FORMAT_YUV420SP
 import dagger.hilt.android.UnstableApi
 import io.paperdb.Paper
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.isActive
+import okio.Buffer
+import kotlin.math.min
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListener,
@@ -100,11 +108,21 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     private val viewModel: MainViewModel by viewModels()
     val inactivityHandler: InactivityHandler by lazy {
         InactivityHandler(this, onSHowDialog = {
-            supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+            try{
+                if (!isDestroyed) {
+                    Log.d(TAG, "going back to Home: from inactivity")
+                    supportFragmentManager.popBackStack(
+                        null,
+                        FragmentManager.POP_BACK_STACK_INCLUSIVE
+                    )
+                }
+            }catch (e:IllegalStateException){
+                e.printStackTrace()
+            }
         })
     }
-
-
+    var isFaceDetected= true
+    var isFaceDetectionEnable: Boolean = true
     val extractor by lazy {
         ExoPlayerFrameExtractor(this, intervalMs = 100, binding.playerView)
     }
@@ -124,8 +142,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     private var rtmpUSB: RtmpUSB? = null
     private lateinit var lockerPortManager: SerialPortManager
     private lateinit var weightPortManager: WeightPortManager
-
-
     private fun requestPermission() {
         adbcommand("pm grant com.dubdev.ahln android.permission.CAMERA")
         adbcommand("appops set com.dubdev.ahln MANAGE_EXTERNAL_STORAGE allow")
@@ -181,6 +197,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                 if (!usbMonitor!!.hasPermission(device)) usbMonitor!!.requestPermission(device)
                 else {
                     try {
+                        if (rtmpUSB?.isOnPreview==true)return
                         val ctrlBlock = usbMonitor!!.openDevice(device)
                         val camera = UVCCamera()
                         camera.open(ctrlBlock)
@@ -194,8 +211,14 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                                 return
                             }
                         }
-                        Log.d(TAG, "onConnect: set uvcCamera from onAttach")
+                        Log.d(TAG, "onAttach: set uvcCamera from onAttach")
+                        if (uvcCamera!=null){
+                            uvcCamera?.destroy()
+                        }
                         uvcCamera = camera
+                        rtmpUSB!!.startPreview(uvcCamera, width, height)
+                        callback.setActivity(this@MainActivity)
+                        uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
                     } catch (e: UnsupportedOperationException) {
                         e.printStackTrace()
                     } catch (e: java.lang.Exception) {
@@ -206,8 +229,11 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         }
 
         override fun onDetach(device: UsbDevice?) {
+            isFaceDetected=true
+            rtmpUSB?.stopPreview(uvcCamera)
             if (uvcCamera != null) {
-                uvcCamera!!.close()
+                uvcCamera?.setFrameCallback(null,0)
+                uvcCamera?.destroy()
                 uvcCamera = null
             }
         }
@@ -227,8 +253,14 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                         return
                     }
                 }
+                if (uvcCamera!=null){
+                    uvcCamera?.destroy()
+                }
                 Log.d(TAG, "onConnect: set uvcCamera from onConnect")
                 uvcCamera = camera
+                rtmpUSB!!.startPreview(uvcCamera, width, height)
+                callback.setActivity(this@MainActivity)
+                uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
             } catch (e: java.lang.Exception) {
                 e.printStackTrace()
             }
@@ -236,7 +268,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
         override fun onDisconnect(device: UsbDevice, ctrlBlock: UsbControlBlock) {
             if (uvcCamera != null) {
-                uvcCamera!!.close()
+                uvcCamera!!.destroy()
                 uvcCamera = null
             }
         }
@@ -249,62 +281,151 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         private val width = 640
         private val height = 480
         private var lastSentTime = 0L
-        private val frameChannel = Channel<ByteBuffer>(capacity = 2)
+        private var lastFaceDetectionTime = 0L
+        private var faceDetectionCooldownUntil = 0L
+        private val frameChannel = Channel<ByteBuffer>(capacity = 2, onBufferOverflow = BufferOverflow.DROP_OLDEST)
         var isLive: Boolean = false
         var isDelivery: Boolean = false
         var isDeliveryImageSent: Boolean = false
         var isThumbnailSent: Boolean = false
 
-        private var thumbnailJob: Job? = null
+        private var liveStreamJob: Job? = null
+        var activityMain: MainActivity? = null
+        fun setActivity(mainActivity: MainActivity){
+            activityMain=mainActivity
+        }
+
+        private val faceDetector by lazy {
+            val options = FaceDetectorOptions.Builder()
+                .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_NONE)
+                .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_NONE)
+                .build()
+            FaceDetection.getClient(options)
+        }
 
         override fun onFrame(frame: ByteBuffer?) {
+
             val now = System.currentTimeMillis()
-            if (now - lastSentTime >= 100) {
-                lastSentTime = now
+            if (isLive || isDelivery || !isThumbnailSent) {
+                if (now - lastSentTime >= 100) {
+                    lastSentTime = now
+                    if (frame != null) {
+                        frameChannel.trySend(frame)
+                    }
+                }
+            }
+            if (activityMain?.isFaceDetectionEnable==true){
+                if (isLive || isDelivery) {
+                    activityMain?.isFaceDetected = true
+                    return
+                }
                 if (frame != null) {
-                    frameChannel.trySend(frame)
+                    if (now < faceDetectionCooldownUntil) return
+                    if (now - lastFaceDetectionTime >= 1000) {
+                        lastFaceDetectionTime = now
+                        val copy = ByteBuffer.allocate(frame.remaining())
+                        copy.put(frame.duplicate())
+                        copy.flip()
+                        detectFace(copy)
+                    }
+                }else{
+                    Log.i("CallBack", "onFrame: is stopped")
                 }
             }
 
         }
+        private fun detectFace(frame: ByteBuffer) {
+            val image = byteBufferToInputImage(frame, width, height)
+            faceDetector.process(image)
+                .addOnSuccessListener { faces ->
+                    if (faces.isNotEmpty()) {
+                        Log.d("FaceDetection", "Detected ${faces.size} face(s)")
+                        Log.d("TAG", "detectFace: time taken ${System.currentTimeMillis() - lastFaceDetectionTime} ms")
+                        activityMain?.inactivityHandler?.resetTimer()
+                        activityMain?.isFaceDetected = true
+                        faceDetectionCooldownUntil= System.currentTimeMillis() + 10_000
+                    } else {
+                        activityMain?.isFaceDetected = false
+                    }
+                }
+                .addOnFailureListener { e ->
+                    Log.e("FaceDetection", "Face detection failed: ${e.message}")
+                }
+        }
+        private fun byteBufferToInputImage(buffer: ByteBuffer, width: Int, height: Int): InputImage {
+            val data = ByteArray(buffer.remaining())
+            buffer.get(data)
+            buffer.rewind() // So frameChannel can still use the data
 
-        fun stopProcessing() {
-            Log.d("TAG", "stopProcessing: ")
-            isDeliveryImageSent = false
+            // rotation = 0 because USB camera is usually upright; adjust if needed
+            return InputImage.fromByteArray(
+                data,
+                width,
+                height,
+                0, // rotationDegrees
+                InputImage.IMAGE_FORMAT_NV21
+            )
         }
 
-        fun startProcessing(mainActivity: MainActivity) {
-            CoroutineScope(Dispatchers.Default).launch {
+
+        fun stopProcessing() {
+            isDeliveryImageSent = false
+            liveStreamJob?.cancel()
+            Log.d("TAG", "stopProcessing: liveStreamJob is cancelled")
+        }
+
+        fun startProcessing() {
+            Log.i("Callback", "startProcessing: lastFaceDetectionTime :${lastFaceDetectionTime}")
+            liveStreamJob = CoroutineScope(Dispatchers.IO).launch {
+                var isFirstFrame = true
                 for (frame in frameChannel) {
-                    val base64Frame = compressAndEncodeFrame(frame, width, height)
-                    if (base64Frame != null) {
-                        withContext(Dispatchers.IO) {
-                            sendFrameToMqtt(base64Frame)
-                            if (!isDeliveryImageSent && isDelivery) {
-                                mainActivity.viewModel.sendThumbnail(base64Frame)
-                                isDeliveryImageSent = true
+                    if (isFirstFrame) {
+                        Log.i("Callback", "startProcessing: FirstFrame")
+                        isFirstFrame = false
+                        continue
+                    }
+                    if (isActive) {
+                        try{
+                            if (isLive||isDelivery){
+                                val safeCopy = ByteBuffer.allocate(frame.remaining())
+                                safeCopy.put(frame.duplicate())
+                                safeCopy.flip()
+                                val base64Frame = compressAndEncodeFrame(safeCopy, width, height)
+                                if (base64Frame != null) {
+                                    sendFrameToMqtt(base64Frame)
+                                    if (!isDeliveryImageSent && isDelivery) {
+                                        activityMain?.viewModel?.sendThumbnail(base64Frame)
+                                        isDeliveryImageSent = true
+                                    }
+                                } else {
+                                    Log.e("TAG", "compressAndEncodeFrame() returned null")
+                                }
                             }
+                        }catch (t: Throwable){
+                            t.printStackTrace()
                         }
-                    } else {
-                        Log.e("TAG", "compressAndEncodeFrame() returned null")
                     }
                 }
             }
         }
 
         suspend fun sendThumbnailToMqtt(liveStreamImage: String): Boolean {
-            isThumbnailSent = false
+            Log.d("TAG", "sendThumbnail: 3")
+            if (isThumbnailSent) return true
 
-            for (frame in frameChannel) {
-                val base64Frame = compressAndEncodeFrame(frame, width, height)
-                if (base64Frame != null) {
-                    withContext(Dispatchers.IO) {
-                        publish(liveStreamImage, base64Frame)
-                        isThumbnailSent = true
-                    }
-                    delay(2000)
-                    return isThumbnailSent
+            val frame = frameChannel.receive()
+            Log.d("TAG", "sendThumbnail: 4 ")
+            val base64Frame = compressAndEncodeFrame(frame, width, height)
+            if (base64Frame != null) {
+                Log.d("TAG", "sendThumbnail: 5 ")
+                withContext(Dispatchers.IO) {
+                    publish(liveStreamImage, base64Frame)
+                    Log.d("TAG", "sendThumbnail: 6 ")
+                    isThumbnailSent = true
                 }
+                delay(2000)
+                return isThumbnailSent
             }
             return false
         }
@@ -415,6 +536,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         }
 
         override fun onServiceDisconnected(componentName: ComponentName) {
+            Log.e(TAG, "foreground Service Disconnected: ")
             foregroundService = null
             isServiceBound = false
         }
@@ -433,6 +555,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(binding.root)
+        val androidId = Utils.getAndroidID(contentResolver)
+        Log.d(TAG, "onCreate: androidId $androidId")
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -560,9 +684,9 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
             }
         }
         val apkFile = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update.apk")
-        val isShowing = dialogDownload?.isShowing?:false
+        val isShowing = dialogDownload?.isShowing ?: false
         Log.i(TAG, "downloadApkFile: already downloading:: ${isShowing}")
-        if (!isShowing){
+        if (!isShowing) {
             showProgressDialog()
             viewModel.downloadApk(message, apkFile)
         }
@@ -665,7 +789,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
 
-
     private fun startLockerPortScan() {
         lockerPortManager = SerialPortManager(
             context = this,
@@ -687,7 +810,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     private fun startWeightPortScan() {
         Log.d(TAG, "startWeightPortScan: ")
-        weightPortManager= WeightPortManager(
+        weightPortManager = WeightPortManager(
             context = this,
             baudRate = GlobalManager.baudRateWeight,
             hexCommand = "ff",
@@ -701,7 +824,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
                 Log.d("MainActivity", "Received status byte string: $status")
             }
         )
-        lifecycleScope.launch{
+        lifecycleScope.launch {
             delay(5000)
             weightPortManager.startScanningPort()
         }
@@ -723,6 +846,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         if (BoxControlFragment.isRunning) {
             BoxControlFragment.updateDoor(door)
         } else {
+//            inactivityHandler.stop()
             val boxControlFragment = BoxControlFragment().apply {
                 arguments = Bundle().apply {
                     putString("door", door)
@@ -776,18 +900,9 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     override fun sendThumbnail(liveStreamImage: String) {
         if (uvcCamera != null) {
             CoroutineScope(Dispatchers.IO).launch {
-                if (!callback.isLive && !callback.isDelivery){
-                    rtmpUSB!!.startPreview(uvcCamera, width, height)
-                    uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
+                if (!callback.isLive && !callback.isDelivery) {
+                    callback.isThumbnailSent = false
                     val success = callback.sendThumbnailToMqtt(liveStreamImage)
-                    try {
-                        Log.d(TAG, "sendThumbnail: ${callback.isLive} ${callback.isDelivery}")
-                        if (!callback.isLive && !callback.isDelivery){
-                            rtmpUSB?.stopPreview(uvcCamera)
-                        }
-                    } catch (e: Exception) {
-                        Log.e("TAG", "Error stopping preview: ${e.message}")
-                    }
                 }
             }
         }
@@ -800,14 +915,20 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         }
         if (uvcCamera == null) {
             Log.d(TAG, "startLiveStream: uvcCamera == null")
-            initStreamCamera()
+            CoroutineScope(Dispatchers.Main).launch {
+                android.widget.Toast.makeText(this@MainActivity, "Camera not found", android.widget.Toast.LENGTH_SHORT).show()
+                initStreamCamera()
+            }
             return
         }
         callback.isLive = true
+        if (callback.isDelivery){
+            callback.stopProcessing()
+            callback.isDelivery=false
+            Log.d(TAG, "startLiveStream: stopping delivery stream")
+        }
         if (GlobalManager.activeLiveUserIds.isNotEmpty()) {
-            rtmpUSB!!.startPreview(uvcCamera, width, height)
-            uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
-            callback.startProcessing(this@MainActivity)
+            callback.startProcessing()
         }
     }
 
@@ -820,7 +941,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         if (GlobalManager.activeLiveUserIds.isEmpty()) {
             Log.d(TAG, "stopLiveStream: ")
             callback.stopProcessing()
-            rtmpUSB?.stopPreview(uvcCamera)
         }
     }
 
@@ -915,7 +1035,6 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
 
-
     override fun onConnectionSuccessRtmp() {
         Log.d(TAG, "onConnectionSuccessRtmp: started")
     }
@@ -952,9 +1071,17 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         Log.d(TAG, "surfaceDestroyed: calling")
+
     }
 
     override fun onDestroy() {
+
+        if (uvcCamera!=null){
+            rtmpUSB?.stopPreview(uvcCamera)
+            uvcCamera?.setFrameCallback(null,0)
+            uvcCamera!!.destroy()
+            uvcCamera = null
+        }
         super.onDestroy()
 //        internetListener.unregister()
     }
@@ -967,33 +1094,43 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     override fun onUserInteraction() {
         super.onUserInteraction()
-        inactivityHandler.resetTimer()
+        if (!BoxControlFragment.isRunning){
+            inactivityHandler.resetTimer()
+        }
     }
 
     override fun onResume() {
         super.onResume()
         Log.d(TAG, "onResume: called")
         inactivityHandler.startTimer()
+        if(uvcCamera==null){
+            initStreamCamera()
+        }else{
+            Log.d(TAG, "onResume: uvcCamera!=null")
+            if (rtmpUSB?.isOnPreview==true)return
+            rtmpUSB!!.startPreview(uvcCamera, width, height)
+            callback.setActivity(this@MainActivity)
+            uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
+        }
     }
 
     private var deliveryStreamJob: Job? = null
     fun handleButtonClick() {
-        if (!callback.isDelivery) {
+        if (!callback.isDelivery && !callback.isLive) {
             startDeliveryStream()
             deliveryStreamJob?.cancel()
             deliveryStreamJob = lifecycleScope.launch {
-                delay(20_000)
+                delay(10_000)
                 stopDeliveryStream()
             }
         }
     }
 
     private fun stopDeliveryStream() {
-        Log.d(TAG, "stopPreview: from job")
+        Log.d(TAG, "stopPreview: from job is Live:${callback.isLive}")
         callback.isDelivery = false
         if (!callback.isLive) {
             callback.stopProcessing()
-            rtmpUSB?.stopPreview(uvcCamera)
         }
     }
 
@@ -1004,9 +1141,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         }
         if (!callback.isLive) {
             callback.isDelivery = true
-            rtmpUSB!!.startPreview(uvcCamera, width, height)
-            uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
-            callback.startProcessing(this@MainActivity)
+            callback.startProcessing()
         }
     }
 

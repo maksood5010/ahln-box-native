@@ -1,0 +1,3 @@
+/Users/user/Desktop/ahln-box-native/app/.cxx/RelWithDebInfo/1d6x5u3d/arm64-v8a/CMakeFiles/serial_port.dir
+/Users/user/Desktop/ahln-box-native/app/.cxx/RelWithDebInfo/1d6x5u3d/arm64-v8a/CMakeFiles/edit_cache.dir
+/Users/user/Desktop/ahln-box-native/app/.cxx/RelWithDebInfo/1d6x5u3d/arm64-v8a/CMakeFiles/rebuild_cache.dir
