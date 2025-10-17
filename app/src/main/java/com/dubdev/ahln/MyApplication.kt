@@ -1,10 +1,12 @@
 package com.dubdev.ahln
 
 import android.app.Application
+import android.net.ConnectivityManager
 import android.util.Log
 import com.dubdev.ahln.utils.CrashHandler
 import com.dubdev.ahln.utils.Keys
 import com.dubdev.ahln.utils.PreferencesManager
+import com.dubdev.ahln.utils.Utils
 import com.github.anrwatchdog.ANRWatchDog
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.HiltAndroidApp
@@ -17,6 +19,8 @@ class MyApplication : Application() {
         super.onCreate()
         PreferencesManager.with(this)
         Paper.init(this)
+        val macAddress = Utils.getMacAddress(ConnectivityManager.TYPE_WIFI)
+        Log.d("TAG", "onCreate: macAddress : $macAddress")
         Thread.setDefaultUncaughtExceptionHandler(CrashHandler(this))
         ANRWatchDog().setANRListener { error ->
             // Detected freeze or UI block

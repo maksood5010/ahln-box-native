@@ -724,7 +724,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     private fun initUI() {
         val clientID = PreferencesManager.get<String>(Keys.BOX_ID) ?: return
         FirebaseCrashlytics.getInstance().setUserId(clientID)
-        mqttClient = MQTTClient(this, Constants.MQTT_URL, clientID)
+        mqttClient = MQTTClient(this, Constants.mqttUrl, clientID)
         val serviceRunning = foregroundServiceRunning()
         Log.d(TAG, "onCreate: foregroundServiceRunning $serviceRunning")
         val serviceIntent = Intent(this, MqttForegroundService::class.java)
@@ -1090,6 +1090,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         super.onPause()
         Log.d(TAG, "onPause: is called")
         inactivityHandler.stop()
+        rtmpUSB?.stopPreview(uvcCamera)
+        uvcCamera?.setFrameCallback(null,0)
     }
 
     override fun onUserInteraction() {

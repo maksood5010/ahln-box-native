@@ -1,3 +1,8 @@
 # ninja log v5
 0	862	1755323099506548630	CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o	c980c01d035515c4
 865	1445	1755323100091247291	../../../../build/intermediates/cxx/RelWithDebInfo/1d6x5u3d/obj/arm64-v8a/libserial_port.so	809964d52361472d
+0	12	0	clean	2eed3f069cd9e164
+0	49	0	clean	2eed3f069cd9e164
+3	1478	1759232143105452170	CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o	c980c01d035515c4
+1478	1963	1759232143593141741	../../../../build/intermediates/cxx/RelWithDebInfo/1d6x5u3d/obj/arm64-v8a/libserial_port.so	809964d52361472d
+0	19	0	clean	2eed3f069cd9e164

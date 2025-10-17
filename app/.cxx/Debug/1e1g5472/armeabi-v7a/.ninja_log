@@ -17,3 +17,8 @@
 0	31	0	clean	2eed3f069cd9e164
 1	150	1753700223313387056	CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o	1427fe8168332e0e
 150	273	1753700223436485641	../../../../build/intermediates/cxx/Debug/1e1g5472/obj/armeabi-v7a/libserial_port.so	b679efc7a99c61fb
+0	12	0	clean	2eed3f069cd9e164
+0	34	0	clean	2eed3f069cd9e164
+4	106	1759231850951816730	CMakeFiles/serial_port.dir/src/main/cpp/SerialPort.c.o	1427fe8168332e0e
+106	243	1759231851084300408	../../../../build/intermediates/cxx/Debug/1e1g5472/obj/armeabi-v7a/libserial_port.so	b679efc7a99c61fb
+0	14	0	clean	2eed3f069cd9e164

@@ -270,8 +270,8 @@ class MqttForegroundService : Service() {
 
     fun connectMQTT(keepAliveInterval: Int = 60) {
         isConnected = true
-        val username = Constants.MQTT_USERNAME
-        val pwd = Constants.MQTT_PASSWORD
+        val username = Constants.mqttUserName
+        val pwd = Constants.mqttPassword
         mqttClient?.connect(username, pwd, object : IMqttActionListener {
             override fun onSuccess(asyncActionToken: IMqttToken?) {
                 Log.d(this.javaClass.name, "Connection success : To Mqtt")
@@ -398,7 +398,7 @@ class MqttForegroundService : Service() {
                                 put("androidId", androidId)
                                 put("box_id", boxId)
                                 put("version", BuildConfig.VERSION_NAME)
-                                put("Server-url", Constants.BASE_URL)
+                                put("Server-url", Constants.apiUrl)
                             }.toString()
                             publish(Topics.boxInfo,json)
                         }

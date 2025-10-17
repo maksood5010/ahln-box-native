@@ -17,7 +17,7 @@ object NetworkModule {
 
     @Provides
     fun provideBaseUrl(): String {
-        return Constants.BASE_URL
+        return Constants.apiUrl
     }
 
     @Provides
