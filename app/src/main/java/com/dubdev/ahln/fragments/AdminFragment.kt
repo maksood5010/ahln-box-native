@@ -38,17 +38,6 @@ class AdminFragment : Fragment() {
         binding.btnWifi.setOnClickListener {
             requireActivity().startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
         }
-        binding.btnSettings.setOnClickListener {
-            requireActivity().startActivity(Intent(Settings.ACTION_SETTINGS))
-        }
-        binding.btnUnpin.setOnClickListener {
-            KioskUtil.stopKioskMode(requireActivity())
-        }
-        binding.btnUnpin.setOnLongClickListener {
-            (requireActivity() as MainActivity).stopMyForegroundService()
-            Toast.makeText(requireActivity(), "Background Services Stopped", Toast.LENGTH_SHORT).show()
-            true
-        }
         binding.btnRestart.setOnClickListener {
             AlertDialog.Builder(requireContext())
                 .setTitle("Confirm Reboot")
@@ -58,6 +47,15 @@ class AdminFragment : Fragment() {
                 }
                 .setNegativeButton("Cancel", null)
                 .show()
+        }
+        binding.btnSettings.setOnClickListener {
+            requireActivity().startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+        binding.btnUnpin.setOnLongClickListener {
+            KioskUtil.stopKioskMode(requireActivity())
+            (requireActivity() as MainActivity).stopMyForegroundService()
+            Toast.makeText(requireActivity(), "Background Services Stopped", Toast.LENGTH_SHORT).show()
+            true
         }
     }
 

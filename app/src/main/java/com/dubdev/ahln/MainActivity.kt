@@ -40,6 +40,7 @@ import androidx.core.graphics.scale
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
@@ -105,6 +106,7 @@ import kotlin.math.min
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListener,
     ConnectCheckerRtmp, SurfaceHolder.Callback {
+
     private val viewModel: MainViewModel by viewModels()
     val inactivityHandler: InactivityHandler by lazy {
         InactivityHandler(this, onSHowDialog = {
@@ -142,6 +144,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     private var rtmpUSB: RtmpUSB? = null
     private lateinit var lockerPortManager: SerialPortManager
     private lateinit var weightPortManager: WeightPortManager
+
+    var surfaceAvailable= false
     private fun requestPermission() {
         adbcommand("pm grant com.dubdev.ahln android.permission.CAMERA")
         adbcommand("appops set com.dubdev.ahln MANAGE_EXTERNAL_STORAGE allow")
@@ -305,7 +309,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         }
 
         override fun onFrame(frame: ByteBuffer?) {
-
+            if (activityMain?.surfaceAvailable==false)return;
             val now = System.currentTimeMillis()
             if (isLive || isDelivery || !isThumbnailSent) {
                 if (now - lastSentTime >= 100) {
@@ -522,6 +526,9 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         } catch (e: Exception) {
             e.printStackTrace()
         }
+
+        val serviceIntent = Intent(this, MqttForegroundService::class.java)
+        bindService(serviceIntent, serviceConnection, BIND_IMPORTANT)
     }
 
     var isServiceBound: Boolean = false
@@ -730,7 +737,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         val serviceIntent = Intent(this, MqttForegroundService::class.java)
         if (!serviceRunning) {
             startService(serviceIntent)
-            bindService(serviceIntent, serviceConnection, BIND_AUTO_CREATE)
+            bindService(serviceIntent, serviceConnection, BIND_IMPORTANT)
         }
         lifecycleScope.launch {
             val port = PreferencesManager.get<String>(Keys.LOCKER_PORT)
@@ -885,7 +892,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         lifecycleScope.launch {
             withContext(Dispatchers.Main) {
                 if (error == null) {
-                    Toast.success(this@MainActivity, "Mqtt", "Mqtt Connection Successful")
+                    Toast.success(this@MainActivity, "Server", "Server Connection Successful")
                 } else {
                     Toast.error(this@MainActivity, "Error", error)
                 }
@@ -898,6 +905,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
     override fun sendThumbnail(liveStreamImage: String) {
+        Log.d(TAG, "sendThumbnail:surfaceAvailable $surfaceAvailable")
         if (uvcCamera != null) {
             CoroutineScope(Dispatchers.IO).launch {
                 if (!callback.isLive && !callback.isDelivery) {
@@ -909,6 +917,7 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
     }
 
     override fun startLiveStream(isExternal: Boolean) {
+        Log.d(TAG, "startLiveStream:surfaceAvailable $surfaceAvailable")
         if (isExternal) {
             startLiveExternal()
             return
@@ -1062,15 +1071,26 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
 
     override fun surfaceCreated(holder: SurfaceHolder) {
         Log.d(TAG, "surfaceCreated: calling")
-
+        surfaceAvailable=true
+        if(uvcCamera==null){
+            initStreamCamera()
+        }else{
+            Log.d(TAG, "onResume: uvcCamera!=null")
+            if (rtmpUSB?.isOnPreview==true)return
+            rtmpUSB!!.startPreview(uvcCamera, width, height)
+            callback.setActivity(this@MainActivity)
+            uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
+        }
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         Log.d(TAG, "surfaceChanged: calling")
+        surfaceAvailable=holder.surface.isValid
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         Log.d(TAG, "surfaceDestroyed: calling")
+        surfaceAvailable=false
 
     }
 
@@ -1094,6 +1114,19 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         uvcCamera?.setFrameCallback(null,0)
     }
 
+    override fun onStop() {
+        super.onStop()
+        Log.d(TAG, "onStop: is called: isServiceBound$isServiceBound")
+        if (isServiceBound) {
+            try {
+                foregroundService?.setDataUpdateListener(null)
+                unbindService(serviceConnection)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+            isServiceBound = false
+        }
+    }
     override fun onUserInteraction() {
         super.onUserInteraction()
         if (!BoxControlFragment.isRunning){
@@ -1105,15 +1138,8 @@ class MainActivity : AppCompatActivity(), MqttForegroundService.DataUpdateListen
         super.onResume()
         Log.d(TAG, "onResume: called")
         inactivityHandler.startTimer()
-        if(uvcCamera==null){
-            initStreamCamera()
-        }else{
-            Log.d(TAG, "onResume: uvcCamera!=null")
-            if (rtmpUSB?.isOnPreview==true)return
-            rtmpUSB!!.startPreview(uvcCamera, width, height)
-            callback.setActivity(this@MainActivity)
-            uvcCamera?.setFrameCallback(callback, PIXEL_FORMAT_YUV420SP)
-        }
+
+
     }
 
     private var deliveryStreamJob: Job? = null

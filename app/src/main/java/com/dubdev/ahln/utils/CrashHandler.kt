@@ -3,6 +3,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.dubdev.ahln.MainActivity
+import com.dubdev.ahln.service.MqttForegroundService
 import kotlin.system.exitProcess
 
 class CrashHandler(private val context: Context) : Thread.UncaughtExceptionHandler {
@@ -15,7 +16,13 @@ class CrashHandler(private val context: Context) : Thread.UncaughtExceptionHandl
         e.printStackTrace()
 
         // Create an Intent to relaunch your main activity
-
+        try {
+            val serviceIntent = Intent(context, MqttForegroundService::class.java)
+            context.stopService(serviceIntent)
+            Log.d("APP", "Foreground service stopped successfully")
+        } catch (ex: Exception) {
+            Log.e("APP", "Failed to stop service: ${ex.message}")
+        }
         val launchIntent = context?.packageManager?.getLaunchIntentForPackage(context.packageName)
         launchIntent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context?.startActivity(launchIntent)

@@ -298,6 +298,10 @@ class MqttForegroundService : Service() {
                 val msg = "MQTT CLient 2: Receive message: ${message.toString()} from topic: $topic"
                 Log.d(this.javaClass.name, msg)
                 val payload = message?.toString() ?: return
+                if (dataUpdateListener==null){
+                    Log.e(TAG, "messageArrived: dataUpdateListener is null need to restartApp")
+                    restartAppAsDeviceOwner()
+                }
                 CoroutineScope(Dispatchers.Default).launch() {
                     MqttRepository.postMessage(Pair(topic ?: "", payload))
                     when {
@@ -562,6 +566,29 @@ class MqttForegroundService : Service() {
 //            }
         }
     }
+
+    fun restartAppAsDeviceOwner() {
+        Log.d(TAG, "restartAppAsDeviceOwner: ")
+        // Stop foreground service
+        stopForeground(true)
+        stopSelf()
+
+        // Relaunch your app activity directly
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+        launchIntent?.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+        )
+
+        // DeviceOwner apps can use startActivity safely from service
+        startActivity(launchIntent)
+
+        // Kill current process to ensure clean restart
+        android.os.Process.killProcess(android.os.Process.myPid())
+    }
+
+
     fun register() {
         Log.i(TAG, "register: Network Listener")
         val request = NetworkRequest.Builder()
